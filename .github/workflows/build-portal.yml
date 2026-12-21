@@ -5,6 +5,8 @@ on:
     branches: [main, develop]
     paths:
       - "portal/**"
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -32,12 +34,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract Docker Metadata (SemVer + Branch + SHA)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/aiops-pilot-portal
+          tags: |
+            type=ref,event=branch,match=develop,value=dev
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
       - name: Build & Push Multi-Arch Image (Graviton EKS arm64 + amd64)
         uses: docker/build-push-action@v6
         with:
           context: ./portal
           platforms: linux/arm64,linux/amd64
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/aiops-pilot-portal:latest
-            ghcr.io/${{ github.repository_owner }}/aiops-pilot-portal:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

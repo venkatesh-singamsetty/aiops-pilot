@@ -59,6 +59,9 @@ AWS_REGION="us-east-1"
 Sync all Ingress rules, Jenkins overlays, Argo CD apps, Ansible inventories, and Portal config in one command:
 ```bash
 ./scripts/apply-config.sh
+
+# Enable local Gitleaks pre-commit & pre-push hooks (blocks accidental secret commits/pushes)
+git config core.hooksPath .githooks
 ```
 
 ---
