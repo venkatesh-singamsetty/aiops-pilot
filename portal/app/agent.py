@@ -159,7 +159,7 @@ def _get_agent():
         _AGENT = create_react_agent(
             llm,
             tools=AGENT_TOOLS,
-            state_modifier=SYSTEM_PROMPT,
+            prompt=SYSTEM_PROMPT,
             checkpointer=_MEMORY,
         )
     return _AGENT

@@ -6,11 +6,11 @@ Also shared directly by the LangGraph AI Ops agent inside the Portal.
 
 import json
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from app import tools as ops
 
-mcp = FastMCP("jenkinspilot-ops-mcp")
+mcp = MCPServer("aiops-pilot-mcp")
 
 
 @mcp.tool()
