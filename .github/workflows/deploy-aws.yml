@@ -82,7 +82,7 @@ jobs:
           fi
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.resolve.outputs.checkout_ref }}
           fetch-depth: 0
@@ -99,7 +99,7 @@ jobs:
 
       - name: Configure AWS Credentials (Keyless OIDC)
         if: steps.check_oidc.outputs.configured == 'true'
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -107,7 +107,7 @@ jobs:
 
       - name: Setup Terraform
         if: steps.check_oidc.outputs.configured == 'true'
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.14.3"
 

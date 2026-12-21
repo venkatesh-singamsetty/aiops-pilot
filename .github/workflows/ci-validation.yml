@@ -19,10 +19,10 @@ jobs:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -30,7 +30,7 @@ jobs:
     name: Terraform fmt, validate, TFLint & Checkov
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check if Terraform files exist
         id: check_tf
         run: |
@@ -39,7 +39,7 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         if: steps.check_tf.outputs.exists == 'true'
         with:
           terraform_version: "1.14.3"
@@ -55,7 +55,7 @@ jobs:
               (cd "$dir" && terraform init -backend=false -input=false && terraform validate)
             fi
           done
-      - uses: terraform-linters/setup-tflint@v4
+      - uses: terraform-linters/setup-tflint@v6
         if: steps.check_tf.outputs.exists == 'true'
       - name: Run TFLint
         if: steps.check_tf.outputs.exists == 'true'
@@ -72,8 +72,8 @@ jobs:
     name: Helm Lint & Kubernetes Manifest Validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
       - name: Install kubeconform
         run: |
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar -xz -C /usr/local/bin kubeconform
@@ -94,7 +94,7 @@ jobs:
     name: Ansible Syntax Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check if Ansible playbooks exist
         id: check_ans
         run: |
@@ -103,7 +103,7 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.check_ans.outputs.exists == 'true'
         with:
           python-version: "3.12"
