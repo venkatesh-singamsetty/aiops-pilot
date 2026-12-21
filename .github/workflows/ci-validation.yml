@@ -118,3 +118,19 @@ jobs:
               (cd ansible && ansible-playbook --syntax-check "playbooks/$(basename "$pb")")
             fi
           done
+
+  trivy-scan:
+    name: Trivy Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Trivy filesystem vulnerability scan (cached DB)
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "1"
+          cache: true

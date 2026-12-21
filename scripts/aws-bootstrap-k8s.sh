@@ -55,11 +55,10 @@ if [ -n "${OPENAI_API_KEY:-}" ]; then
 fi
 
 # Slack webhook for Alertmanager (secret stays outside Git; created before the Prometheus stack mounts it)
-if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-  kubectl -n observability create secret generic alertmanager-slack-secret \
-    --from-literal=webhook_url="$SLACK_WEBHOOK_URL" \
-    --dry-run=client -o yaml | kubectl apply -f -
-fi
+SLACK_HOOK="${SLACK_WEBHOOK_URL:-https://example.invalid/slack-disabled}"
+kubectl -n observability create secret generic alertmanager-slack-secret \
+  --from-literal=webhook_url="$SLACK_HOOK" \
+  --dry-run=client -o yaml | kubectl apply -f -
 
 # Install AWS Load Balancer Controller
 helm repo add eks https://aws.github.io/eks-charts >/dev/null 2>&1 || true
@@ -162,4 +161,4 @@ for sub in jenkins argocd grafana prometheus aiops; do
   echo "  -> https://${fqdn}"
 done
 
-echo "=== AWS EKS Bootstrap Complete! All 4 HTTPS URLs are configured ==="
+echo "=== AWS EKS Bootstrap Complete! All 5 HTTPS URLs are configured ==="
