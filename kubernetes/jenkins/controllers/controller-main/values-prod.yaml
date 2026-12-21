@@ -1,0 +1,39 @@
+# AWS EKS Production Overlay for controller-main (higher memory/PVC; copy controller-main/ to add controller-team-b)
+
+controller:
+  tag: "2.580.3-jdk21" # Explicit per-env Jenkins LTS pin (auditable prod version; promote from dev via PR to main)
+  serviceType: "ClusterIP"
+  ingress:
+    enabled: false
+
+  containerEnv:
+    - name: ENVIRONMENT_NAME
+      value: "aws-prod"
+    - name: JENKINS_EXTERNAL_URL
+      value: "https://jenkins.venkateshsingamsetty.com/"
+    - name: ADMIN_EMAIL
+      value: "devops@venkateshsingamsetty.com"
+    - name: GITHUB_OWNER
+      value: "venkatesh-singamsetty"
+    - name: GITHUB_TOPIC
+      value: "jenkinspilot"
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: "http://alloy.observability.svc.cluster.local:4317"
+    - name: GITHUB_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: jenkins-github-credentials
+          key: token
+          optional: true
+
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1536Mi"
+    limits:
+      cpu: "2000m"
+      memory: "2560Mi"
+
+persistence:
+  storageClass: "gp3-encrypted"
+  size: "20Gi"

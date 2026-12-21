@@ -1,0 +1,23 @@
+# AWS EKS Prod Overlay for kube-prometheus-stack (low-cost learning defaults; see docs/production_recommendations.md)
+alertmanager:
+  enabled: true
+
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3-encrypted
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+grafana:
+  service:
+    type: ClusterIP
+  persistence:
+    enabled: true
+    storageClassName: gp3-encrypted
+    size: 5Gi

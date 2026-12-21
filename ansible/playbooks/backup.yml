@@ -1,0 +1,6 @@
+---
+- name: JenkinsPilot — Stateless Build-History Backup
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - role: jenkins_backup
