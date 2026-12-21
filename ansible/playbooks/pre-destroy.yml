@@ -1,0 +1,6 @@
+---
+- name: JenkinsPilot — Pre-Destroy Safety Checks
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - role: pre_destroy_check

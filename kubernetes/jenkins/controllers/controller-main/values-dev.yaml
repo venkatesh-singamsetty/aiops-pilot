@@ -1,0 +1,40 @@
+# AWS EKS Overlay (provisioned only after explicit approval)
+# All 4 HTTPS Ingress rules live together in kubernetes/ingress/aws-ingress.yaml (1 shared ALB).
+
+controller:
+  tag: "2.580.3-jdk21" # Explicit per-env Jenkins LTS pin (test upgrades here before promoting to prod)
+  serviceType: "ClusterIP"
+  ingress:
+    enabled: false
+
+  containerEnv:
+    - name: ENVIRONMENT_NAME
+      value: "aws-dev"
+    - name: JENKINS_EXTERNAL_URL
+      value: "https://jenkins-dev.venkateshsingamsetty.com/"
+    - name: ADMIN_EMAIL
+      value: "devops@venkateshsingamsetty.com"
+    - name: GITHUB_OWNER
+      value: "venkatesh-singamsetty"
+    - name: GITHUB_TOPIC
+      value: "jenkinspilot"
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: "http://alloy.observability.svc.cluster.local:4317"
+    - name: GITHUB_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: jenkins-github-credentials
+          key: token
+          optional: true
+
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1536Mi"
+    limits:
+      cpu: "2000m"
+      memory: "2560Mi"
+
+persistence:
+  storageClass: "gp3-encrypted"
+  size: "20Gi"

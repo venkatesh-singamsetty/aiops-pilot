@@ -1,0 +1,4 @@
+---
+jenkins_namespace: "{{ lookup('env', 'JENKINS_NAMESPACE') | default('jenkins-system', true) }}"
+jenkins_pod: "{{ lookup('env', 'JENKINS_POD') | default('jenkins-controller-0', true) }}"
+jenkins_url: "{{ lookup('env', 'JENKINS_URL') | default('http://jenkins-local.example.com', true) }}"

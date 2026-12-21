@@ -1,0 +1,113 @@
+---
+- name: Freeze backup archive filename for the play
+  ansible.builtin.set_fact:
+    archive_name: "jenkins-history-{{ lookup('pipe', 'date -u +%Y%m%dT%H%M%SZ') }}.tar.gz.enc"
+
+- name: Require BACKUP_PASSPHRASE outside Git
+  ansible.builtin.assert:
+    that:
+      - backup_passphrase | length >= 12
+    fail_msg: "Set BACKUP_PASSPHRASE env var (min 12 chars) before running backup."
+  no_log: true
+
+- name: Ensure local staging directory exists
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Read Jenkins admin password from Kubernetes Secret
+  ansible.builtin.command: >
+    kubectl -n {{ jenkins_namespace }} get secret jenkins-admin-credentials
+    -o jsonpath='{.data.jenkins-admin-password}'
+  register: admin_pass_b64
+  changed_when: false
+  no_log: true
+
+- name: Decode admin password
+  ansible.builtin.set_fact:
+    jenkins_pass: "{{ admin_pass_b64.stdout | b64decode }}"
+  no_log: true
+
+- name: Execute quiet-down, archive, encrypt, manifest, and upload
+  block:
+    - name: Fetch Jenkins CSRF crumb
+      ansible.builtin.shell: |
+        curl -sf -c /tmp/jp-backup-cookie -u "admin:${JENKINS_PASS}" "{{ jenkins_url }}/crumbIssuer/api/json" \
+          | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d["crumbRequestField"]+":"+d["crumb"])'
+      environment:
+        JENKINS_PASS: "{{ jenkins_pass }}"
+      register: crumb_header
+      changed_when: false
+      no_log: true
+
+    - name: Enter Jenkins quiet-down mode (UI stays online; no new builds)
+      ansible.builtin.shell: |
+        curl -sf -b /tmp/jp-backup-cookie -u "admin:${JENKINS_PASS}" -H "{{ crumb_header.stdout }}" -X POST "{{ jenkins_url }}/quietDown"
+      environment:
+        JENKINS_PASS: "{{ jenkins_pass }}"
+      changed_when: true
+      no_log: true
+
+    - name: Wait for active dynamic agent pods to drain
+      ansible.builtin.shell: |
+        kubectl -n {{ jenkins_namespace }} get pods -l jenkins=slave --no-headers 2>/dev/null | wc -l | tr -d ' '
+      register: active_agents
+      until: active_agents.stdout | int == 0
+      retries: 12
+      delay: 5
+      changed_when: false
+
+    - name: Archive stateless build history + encryption keys (excludes workspaces & artifacts)
+      ansible.builtin.shell: |
+        set -euo pipefail
+        kubectl -n {{ jenkins_namespace }} exec {{ jenkins_pod }} -c jenkins -- sh -c '
+          cd /var/jenkins_home
+          LIST=$(mktemp)
+          for f in secret.key secret.key.not-so-secret secrets/master.key secrets/hudson.util.Secret; do
+            [ -e "$f" ] && echo "$f" >> "$LIST"
+          done
+          find jobs -type f -name "nextBuildNumber" 2>/dev/null >> "$LIST" || true
+          find jobs -type d -name "builds" 2>/dev/null >> "$LIST" || true
+          tar --exclude="*/archive/*" --exclude="*/archive" --exclude="*/workspace*" -czf - -T "$LIST"
+          rm -f "$LIST"
+        ' | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_PASSPHRASE -out "{{ backup_dir }}/{{ archive_name }}"
+      environment:
+        BACKUP_PASSPHRASE: "{{ backup_passphrase }}"
+      changed_when: true
+
+    - name: Render backup audit manifest from Jinja2 template
+      ansible.builtin.template:
+        src: backup-manifest.json.j2
+        dest: "{{ backup_dir }}/{{ archive_name }}.manifest.json"
+        mode: "0600"
+
+    - name: Generate and verify SHA256 checksum
+      ansible.builtin.shell: |
+        (cd "{{ backup_dir }}" && shasum -a 256 "{{ archive_name }}" > "{{ archive_name }}.sha256" && shasum -a 256 -c "{{ archive_name }}.sha256")
+      register: checksum_verify
+      changed_when: true
+
+    - name: Upload encrypted archive, checksum, and manifest to AWS S3 (SSE-S3 AES256)
+      ansible.builtin.shell: |
+        aws s3 cp "{{ backup_dir }}/{{ archive_name }}" "s3://{{ s3_bucket }}/jenkins-history/{{ archive_name }}" --sse AES256
+        aws s3 cp "{{ backup_dir }}/{{ archive_name }}.sha256" "s3://{{ s3_bucket }}/jenkins-history/{{ archive_name }}.sha256" --sse AES256
+        aws s3 cp "{{ backup_dir }}/{{ archive_name }}.manifest.json" "s3://{{ s3_bucket }}/jenkins-history/{{ archive_name }}.manifest.json" --sse AES256
+      when: backup_target == "s3" and s3_bucket != ""
+      changed_when: true
+
+    - name: Report backup summary
+      ansible.builtin.debug:
+        msg: "Backup verified: {{ backup_dir }}/{{ archive_name }} ({{ checksum_verify.stdout }})"
+
+  always:
+    - name: Cancel Jenkins quiet-down mode
+      ansible.builtin.shell: |
+        if [ -f /tmp/jp-backup-cookie ] && [ -n "{{ crumb_header.stdout | default('') }}" ]; then
+          curl -sf -b /tmp/jp-backup-cookie -u "admin:${JENKINS_PASS}" -H "{{ crumb_header.stdout }}" -X POST "{{ jenkins_url }}/cancelQuietDown" || true
+        fi
+        rm -f /tmp/jp-backup-cookie
+      environment:
+        JENKINS_PASS: "{{ jenkins_pass }}"
+      changed_when: false
+      no_log: true

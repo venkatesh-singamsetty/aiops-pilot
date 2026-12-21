@@ -1,0 +1,120 @@
+name: CI Static & Security Validation
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  terraform-checks:
+    name: Terraform fmt, validate, TFLint & Checkov
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if Terraform files exist
+        id: check_tf
+        run: |
+          if find terraform -name '*.tf' 2>/dev/null | grep -q .; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check_tf.outputs.exists == 'true'
+        with:
+          terraform_version: "1.14.3"
+      - name: Terraform fmt check
+        if: steps.check_tf.outputs.exists == 'true'
+        run: terraform fmt -check -recursive terraform/
+      - name: Terraform validate
+        if: steps.check_tf.outputs.exists == 'true'
+        run: |
+          for dir in terraform/bootstrap terraform/environments/*; do
+            if [ -f "$dir/main.tf" ]; then
+              echo "Validating $dir"
+              (cd "$dir" && terraform init -backend=false -input=false && terraform validate)
+            fi
+          done
+      - uses: terraform-linters/setup-tflint@v4
+        if: steps.check_tf.outputs.exists == 'true'
+      - name: Run TFLint
+        if: steps.check_tf.outputs.exists == 'true'
+        run: tflint --init && tflint --chdir=terraform --recursive
+      - name: Run Checkov
+        if: steps.check_tf.outputs.exists == 'true'
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform/
+          framework: terraform
+          soft_fail: false
+
+  kubernetes-and-helm:
+    name: Helm Lint & Kubernetes Manifest Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar -xz -C /usr/local/bin kubeconform
+      - name: Validate Kubernetes manifests
+        run: |
+          if [ -d kubernetes/namespaces ] || [ -d kubernetes/rbac ] || [ -d kubernetes/security ]; then
+            find kubernetes/namespaces kubernetes/rbac kubernetes/security -name '*.yaml' 2>/dev/null | xargs -r kubeconform -strict -summary
+          else
+            echo "No raw Kubernetes manifests yet; skipping."
+          fi
+      - name: Lint local Helm charts
+        run: |
+          for chart in $(find kubernetes -name 'Chart.yaml' -exec dirname {} \; 2>/dev/null); do
+            helm lint "$chart"
+          done
+
+  ansible-syntax:
+    name: Ansible Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if Ansible playbooks exist
+        id: check_ans
+        run: |
+          if find ansible/playbooks -name '*.yml' -o -name '*.yaml' 2>/dev/null | grep -q .; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.check_ans.outputs.exists == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install Ansible
+        if: steps.check_ans.outputs.exists == 'true'
+        run: pip install ansible-core
+      - name: Run Ansible syntax check
+        if: steps.check_ans.outputs.exists == 'true'
+        run: |
+          for pb in ansible/playbooks/*.yml ansible/playbooks/*.yaml; do
+            if [ -f "$pb" ]; then
+              (cd ansible && ansible-playbook --syntax-check "playbooks/$(basename "$pb")")
+            fi
+          done

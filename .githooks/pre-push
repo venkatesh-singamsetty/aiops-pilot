@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-push] Running Gitleaks across repository before push..."
+  gitleaks detect --source . --no-banner --redact
+else
+  echo "[pre-push] WARNING: gitleaks not installed (brew install gitleaks). Skipping local secret scan."
+fi

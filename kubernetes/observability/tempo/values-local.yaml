@@ -1,0 +1,29 @@
+# Lightweight Single-Binary Tempo for Local Kind (16 GB Mac, 24h retention)
+tempo:
+  retention: 24h
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: "http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090/api/v1/write"
+  overrides:
+    defaults:
+      metrics_generator:
+        processors: [service-graphs, span-metrics, local-blocks]
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "300m"
+      memory: "384Mi"
+
+persistence:
+  enabled: true
+  storageClassName: standard
+  size: 1Gi # Survives pod restarts locally; AWS bootstrap overrides storageClassName=gp3-encrypted
