@@ -1,0 +1,104 @@
+# JenkinsPilot - Shared Base Helm Values (Chart: jenkins/jenkins pinned to 5.15.20)
+# Combine with values-local.yaml (Kind) or values-aws.yaml (EKS).
+
+fullnameOverride: "jenkins-controller"
+
+serviceAccount:
+  create: true
+  name: "jenkins-controller"
+
+rbac:
+  create: false # Managed declaratively via kubernetes/rbac/jenkins-rbac.yaml
+
+controller:
+  componentName: "jenkins-controller"
+  image:
+    registry: "docker.io"
+    repository: "jenkins/jenkins"
+    tag: "2.580.3-jdk21"
+    pullPolicy: "IfNotPresent"
+
+  numExecutors: 0
+
+  # Admin credentials supplied via Kubernetes Secret created outside Git
+  admin:
+    existingSecret: "jenkins-admin-credentials"
+    userKey: "jenkins-admin-user"
+    passwordKey: "jenkins-admin-password"
+
+  # Pinned plugin versions verified against Jenkins LTS 2.580.3-jdk21 / chart 5.15.20
+  installPlugins:
+    - kubernetes:4568.v451eb_61b_83ea_
+    - workflow-aggregator:608.v67378e9d3db_1
+    - git:5.11.1
+    - configuration-as-code:2160.v83dd55ee0c65
+    - job-dsl:3759.v91c1108cc4dd
+    - credentials-binding:728.v902a_273b_8947
+    - prometheus:886.v7c990f6321f3
+    - opentelemetry:3.1605.v37c3e29857e5
+    - timestamper:1042.v7996c05c9c96
+    - ansicolor:562.v03df559b_e475
+    - github-branch-source:1989.v8b_98b_d4859b_7
+    - basic-branch-build-strategies:317.v85b_331d6cc42
+
+  JCasC:
+    defaultConfig: false # 100% of CasC lives in kubernetes/jenkins/controller/casc/jenkins.yaml (avoids duplicate-key conflicts)
+
+  sidecars:
+    configAutoReload:
+      enabled: true
+      resources:
+        requests:
+          cpu: "50m"
+          memory: "64Mi"
+        limits:
+          cpu: "100m"
+          memory: "128Mi"
+
+  probes:
+    startupProbe:
+      httpGet:
+        path: "/login"
+        port: "http"
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30
+    livenessProbe:
+      httpGet:
+        path: "/login"
+        port: "http"
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 5
+    readinessProbe:
+      httpGet:
+        path: "/login"
+        port: "http"
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+  prometheus:
+    enabled: true
+    serviceMonitorAdditionalLabels:
+      release: "kube-prometheus-stack"
+
+  podSecurityContextOverride:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    runAsNonRoot: true
+
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+
+  javaOpts: "-XX:MaxRAMPercentage=65.0 -Djenkins.install.runSetupWizard=false"
+
+persistence:
+  enabled: true
+  accessMode: "ReadWriteOnce"
+
+agent:
+  enabled: false # Dynamic pod templates are declared in casc/jenkins.yaml

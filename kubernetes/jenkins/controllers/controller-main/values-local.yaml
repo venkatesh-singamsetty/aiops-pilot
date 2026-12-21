@@ -1,0 +1,42 @@
+# Local Kind Overlay (16 GB Apple Silicon Mac)
+# Domain & GitHub owner are synced from jenkinspilot.env via ./scripts/apply-config.sh
+
+controller:
+  tag: "2.580.3-jdk21" # Explicit per-env Jenkins LTS pin (promote dev -> prod via PR)
+  serviceType: "NodePort"
+  nodePort: 30080
+
+  containerEnv:
+    - name: ENVIRONMENT_NAME
+      value: "local-kind"
+    - name: JENKINS_EXTERNAL_URL
+      value: "http://jenkins-local.venkateshsingamsetty.com/"
+    - name: ADMIN_EMAIL
+      value: "devops@venkateshsingamsetty.com"
+    - name: GITHUB_OWNER
+      value: "venkatesh-singamsetty"
+    - name: GITHUB_TOPIC
+      value: "jenkinspilot"
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: "http://alloy.observability.svc.cluster.local:4317"
+    - name: GITHUB_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: jenkins-github-credentials
+          key: token
+          optional: true
+
+  resources:
+    requests:
+      cpu: "300m"
+      memory: "1Gi"
+    limits:
+      cpu: "1500m"
+      memory: "1536Mi"
+
+  prometheus:
+    enabled: false # Enabled in Profile 2 when Prometheus Operator CRDs are installed
+
+persistence:
+  storageClass: "standard"
+  size: "5Gi"

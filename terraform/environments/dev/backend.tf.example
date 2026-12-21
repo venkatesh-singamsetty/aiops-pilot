@@ -1,0 +1,12 @@
+# Copy to backend.tf after running terraform/bootstrap/ (only after explicit AWS approval)
+# Uses Terraform 1.9+ native S3 state locking (use_lockfile = true) so no DynamoDB table is needed.
+#
+# terraform {
+#   backend "s3" {
+#     bucket       = "<your-bootstrap-state-bucket>"
+#     key          = "jenkinspilot/dev/terraform.tfstate"
+#     region       = "us-east-1"
+#     encrypt      = true
+#     use_lockfile = true
+#   }
+# }

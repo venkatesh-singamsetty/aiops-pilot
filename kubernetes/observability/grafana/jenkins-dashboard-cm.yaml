@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jenkinspilot-overview-dashboard
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: jenkinspilot
+data:
+  jenkinspilot-overview.json: |
+    {
+      "uid": "jenkinspilot-overview",
+      "title": "JenkinsPilot Platform Overview",
+      "tags": ["jenkins", "kubernetes", "jenkinspilot"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "15s",
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Jenkins Controller Up",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+          "targets": [{ "expr": "up{job=\"jenkins\"}", "refId": "A" }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Build Queue Size",
+          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+          "targets": [{ "expr": "jenkins_queue_size_value", "refId": "A" }]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Busy Executors",
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+          "targets": [{ "expr": "jenkins_executor_in_use_value", "refId": "A" }]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Running Pods (jenkins-system)",
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+          "targets": [{ "expr": "count(kube_pod_status_phase{namespace=\"jenkins-system\",phase=\"Running\"} == 1)", "refId": "A" }]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Jenkins JVM Heap Used (Bytes)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+          "targets": [{ "expr": "vm_memory_heap_used", "legendFormat": "Heap Used", "refId": "A" }]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Jenkins Jobs & Builds",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+          "targets": [
+            { "expr": "jenkins_job_count_value", "legendFormat": "Total Jobs", "refId": "A" },
+            { "expr": "jenkins_builds_success_build_count_total", "legendFormat": "Successful Builds", "refId": "B" },
+            { "expr": "jenkins_builds_failed_build_count_total", "legendFormat": "Failed Builds", "refId": "C" }
+          ]
+        }
+      ]
+    }

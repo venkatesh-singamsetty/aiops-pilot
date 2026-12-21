@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIOpsPilot — DevOps &amp; AIOps Platform</title>
+  <style>
+    :root {
+      --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: #1e3a5f; color: var(--accent); border: 1px solid #0284c7; }
+    .badge.up { background: rgba(34,197,94,.15); color: var(--green); border-color: rgba(34,197,94,.4); }
+    .badge.down { background: rgba(239,68,68,.15); color: var(--red); border-color: rgba(239,68,68,.4); }
+    .badge.warn { background: rgba(245,158,11,.15); color: var(--amber); border-color: rgba(245,158,11,.4); }
+    button { cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 500; transition: .15s; }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 7px 10px; border-radius: 8px; font-size: 0.83rem; cursor: pointer; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .alert-banner { max-width: 1440px; margin: 14px auto 0; padding: 12px 18px; border-radius: 10px; background: rgba(239,68,68,.16); border: 1px solid var(--red); color: #fecaca; display: flex; justify-content: space-between; align-items: center; gap: 12px; animation: pulseBorder 1.8s infinite; }
+    @keyframes pulseBorder { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.45); } 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+    @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .panel h2 { font-size: 1rem; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: #e2e8f0; }
+    .grid-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .svc-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; transition: .2s; }
+    .svc-card.is-down { background: rgba(127,29,29,.35); border-color: var(--red); animation: pulseBorder 1.8s infinite; }
+    .svc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.92rem; }
+    .svc-meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .svc-card a { color: var(--accent); text-decoration: none; font-size: 0.78rem; }
+    .svc-card a:hover { text-decoration: underline; }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .kpi.is-alert { border-color: var(--red); background: rgba(127,29,29,.28); }
+    .kpi.is-alert .val { color: #f87171; }
+    .kpi.is-warn { border-color: var(--amber); background: rgba(120,53,15,.22); }
+    .kpi.is-warn .val { color: #fbbf24; }
+    .kpi .val { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    .kpi .lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .mini-btn { padding: 3px 8px; font-size: 0.72rem; border-radius: 6px; }
+    .builds-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .filter-group { display: flex; gap: 6px; }
+    .filter-btn.active { background: #1e3a5f; border-color: var(--accent); color: var(--accent); }
+    .triage-btn { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); color: #fbbf24; font-size: 0.78rem; padding: 5px 11px; }
+    .triage-btn:hover { background: rgba(245,158,11,.28); color: #fde68a; border-color: var(--amber); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    .chat-box { display: flex; flex-direction: column; height: calc(100vh - 120px); min-height: 540px; }
+    .chat-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px 4px; }
+    .msg { padding: 12px 14px; border-radius: 10px; max-width: 96%; font-size: 0.86rem; word-break: break-word; }
+    .msg.user { align-self: flex-end; background: #0369a1; color: #fff; white-space: pre-wrap; }
+    .msg.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+    .msg.bot h3, .msg.bot h4 { margin: 8px 0 6px; font-size: 0.92rem; color: var(--accent); }
+    .msg.bot p { margin: 4px 0; }
+    .msg.bot ul { margin: 6px 0 6px 18px; }
+    .msg.bot table { margin: 8px 0; font-size: 0.78rem; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .msg.bot th { background: rgba(15,23,42,.7); }
+    .msg.bot code { background: #0f172a; padding: 1px 5px; border-radius: 4px; font-size: 0.8rem; color: #7dd3fc; }
+    .msg.bot pre { background: #0f172a; padding: 8px 10px; border-radius: 6px; overflow-x: auto; margin: 6px 0; }
+    .msg.bot a { color: var(--accent); text-decoration: none; }
+    .msg.bot a:hover { text-decoration: underline; }
+    .tools-used { margin-top: 8px; font-size: 0.72rem; color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip { font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chat-input { display: flex; gap: 8px; margin-top: 8px; }
+    .chat-input input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9rem; }
+    .chat-input input:focus { outline: none; border-color: var(--accent); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🚀 AIOpsPilot — DevOps &amp; AIOps Portal</h1>
+      <span id="envBadge" class="badge">loading...</span>
+      <span id="aiBadge" class="badge warn">AI: checking...</span>
+    </div>
+    <div class="controls">
+      <select id="windowSelect" onchange="loadOverview()" title="Timeframe for Jenkins builds & Tempo traces">
+        <option value="15m">Last 15m</option>
+        <option value="1h" selected>Last 1h</option>
+        <option value="6h">Last 6h</option>
+        <option value="24h">Last 24h</option>
+        <option value="7d">Last 7d</option>
+        <option value="all">Latest (All)</option>
+      </select>
+      <select id="refreshSelect" onchange="setRefreshInterval()" title="Auto-refresh interval">
+        <option value="0">Refresh: Off</option>
+        <option value="10000">Refresh: 10s</option>
+        <option value="30000" selected>Refresh: 30s</option>
+        <option value="60000">Refresh: 1m</option>
+        <option value="300000">Refresh: 5m</option>
+      </select>
+      <button onclick="loadOverview()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div id="alertBanner" class="alert-banner hidden">
+    <div id="alertText"></div>
+    <button class="primary" onclick="troubleshootAlerts()">🤖 Troubleshoot with AI</button>
+  </div>
+
+  <main>
+    <section class="panel">
+      <h2>Live Platform Health &amp; Telemetry <span id="lastUpdated" style="font-size:.75rem;color:var(--muted)"></span></h2>
+      <div id="servicesGrid" class="grid-services"></div>
+
+      <div class="kpis">
+        <div id="kpiBoxServices" class="kpi"><div id="kpiServices" class="val">-</div><div class="lbl">Services UP</div></div>
+        <div id="kpiBoxPods" class="kpi"><div id="kpiPods" class="val">-</div><div class="lbl">K8s Pods Healthy</div></div>
+        <div id="kpiBoxBuilds" class="kpi"><div id="kpiBuilds" class="val">-</div><div id="kpiBuildsLbl" class="lbl">Builds (1h)</div></div>
+        <div class="kpi"><div id="kpiPassRate" class="val">-</div><div id="kpiAvgDur" class="lbl">Pass Rate / Avg</div></div>
+        <div class="kpi"><div id="kpiTraces" class="val">-</div><div class="lbl">Tempo Traces</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('builds', this)">Jenkins Builds</button>
+        <button class="tab" onclick="showTab('pods', this)">Cluster Pods</button>
+        <button class="tab" onclick="showTab('catalog', this)">Platform Tools</button>
+      </div>
+
+      <div id="tab-builds">
+        <div class="builds-bar">
+          <div class="filter-group">
+            <button id="fltAll" class="mini-btn filter-btn active" onclick="setBuildFilter('all')">All</button>
+            <button id="fltFailed" class="mini-btn filter-btn" onclick="setBuildFilter('failed')">Failed (0)</button>
+            <button id="fltPassed" class="mini-btn filter-btn" onclick="setBuildFilter('passed')">Passed</button>
+          </div>
+          <button id="triageFailedBtn" class="triage-btn hidden" onclick="triageFailedBuilds()">⚡ Triage Failed Builds with AI</button>
+        </div>
+        <table>
+          <thead><tr><th>Repository</th><th>Branch</th><th>Build</th><th>Status</th><th>Duration</th><th>AI</th></tr></thead>
+          <tbody id="buildsBody"></tbody>
+        </table>
+      </div>
+      <div id="tab-pods" class="hidden">
+        <table>
+          <thead><tr><th>Namespace</th><th>Pod</th><th>Ready</th><th>Restarts</th><th>Phase</th><th>AI</th></tr></thead>
+          <tbody id="podsBody"></tbody>
+        </table>
+      </div>
+      <div id="tab-catalog" class="hidden">
+        <table>
+          <thead><tr><th>Tool</th><th>Pinned Version</th><th>Role</th></tr></thead>
+          <tbody id="catalogBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel chat-box">
+      <h2>🤖 AI Ops Assistant <span class="badge">LangGraph + OpenAI + MCP</span></h2>
+      <div class="chips">
+        <button class="chip" onclick="sendQuick('Check the live health of all platform services and Prometheus scrape status.')">Check all URLs</button>
+        <button class="chip" onclick="sendQuick('List all recent Jenkins builds and flag any failures.')">Jenkins builds</button>
+        <button class="chip" onclick="sendQuick('Are any Kubernetes pods unhealthy or restarting across namespaces?')">Unhealthy pods?</button>
+        <button class="chip" onclick="sendQuick('Check recent logs in Loki for jenkins-system for any errors.')">Loki errors</button>
+        <button class="chip" onclick="sendQuick('Search recent build traces in Tempo for jenkins-controller.')">Tempo traces</button>
+      </div>
+      <div id="chatMsgs" class="chat-msgs">
+        <div class="msg bot">Hi! I am connected to your live cluster via read-only <strong>MCP / LangGraph tools</strong> (Jenkins, Kubernetes, Prometheus, Loki, Tempo). Ask me to inspect builds, logs, pods, or troubleshoot issues.</div>
+      </div>
+      <form class="chat-input" onsubmit="sendChat(event)">
+        <input id="chatInput" type="text" placeholder="Ask about Jenkins builds, pod logs, Loki errors, Tempo traces..." autocomplete="off" />
+        <button id="sendBtn" class="primary" type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const threadId = "portal-" + Math.random().toString(36).slice(2, 10);
+    let refreshTimer = null;
+    let activeAlerts = [];
+    let allBuilds = [];
+    let currentWindow = "1h";
+    let buildFilter = "all";
+
+    function setRefreshInterval() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      const ms = parseInt(document.getElementById("refreshSelect").value, 10);
+      if (ms > 0) refreshTimer = setInterval(loadOverview, ms);
+    }
+
+    function troubleshootAlerts() {
+      if (!activeAlerts.length) return;
+      sendQuick("Investigate and troubleshoot these active platform outage alerts: " + activeAlerts.join(" | "));
+    }
+
+    function triageFailedBuilds() {
+      sendQuick(`Triage all failed Jenkins builds in the last ${currentWindow}. Summarize them and diagnose the top root cause(s).`);
+    }
+
+    function setBuildFilter(mode) {
+      buildFilter = mode;
+      ["All", "Failed", "Passed"].forEach(k => {
+        document.getElementById("flt" + k).classList.toggle("active", k.toLowerCase() === mode);
+      });
+      renderBuildsTable();
+    }
+
+    function renderBuildsTable() {
+      const filtered = allBuilds.filter(b => {
+        if (buildFilter === "failed") return ["FAILURE", "UNSTABLE", "ABORTED"].includes(b.result);
+        if (buildFilter === "passed") return b.result === "SUCCESS";
+        return true;
+      });
+      document.getElementById("buildsBody").innerHTML = filtered.map(b => `
+        <tr>
+          <td><strong>${b.repo}</strong></td>
+          <td>${b.branch}</td>
+          <td>#${b.build_number ?? "-"}</td>
+          <td><span class="badge ${b.result === "SUCCESS" ? "up" : (b.result === "NOT_BUILT" ? "warn" : "down")}">${b.result}</span></td>
+          <td>${b.duration_s}s</td>
+          <td><button class="mini-btn" onclick="sendQuick('Inspect Jenkins build console log for ${b.repo} branch ${b.branch} build #${b.build_number} and summarize any issues.')">AI Logs</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="color:var(--muted)">No matching Jenkins builds in ${currentWindow}.</td></tr>`;
+    }
+
+    function showTab(name, btn) {
+      ["builds", "pods", "catalog"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    async function loadOverview() {
+      try {
+        const win = document.getElementById("windowSelect").value;
+        const res = await fetch("/api/overview?window=" + encodeURIComponent(win));
+        const data = await res.json();
+        document.getElementById("envBadge").textContent = data.environment;
+        const aiBadge = document.getElementById("aiBadge");
+        aiBadge.textContent = data.openai_configured ? `AI: ${data.openai_model}` : "AI: OPENAI_API_KEY not set";
+        aiBadge.className = "badge " + (data.openai_configured ? "up" : "warn");
+        document.getElementById("lastUpdated").textContent = `Window: ${win} · Updated ` + new Date().toLocaleTimeString();
+
+        // Active alert banner
+        activeAlerts = data.alerts || [];
+        const banner = document.getElementById("alertBanner");
+        if (activeAlerts.length > 0) {
+          document.getElementById("alertText").innerHTML = "<strong>⚠ Platform Alert:</strong> " + activeAlerts.map(escapeHtml).join(" &nbsp;|&nbsp; ");
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+
+        // Services grid (highlights DOWN/DEGRADED cards in pulsing red)
+        document.getElementById("servicesGrid").innerHTML = data.health.services.map(s => `
+          <div class="svc-card ${s.status !== "UP" ? "is-down" : ""}">
+            <div class="svc-top">
+              <span>${s.status !== "UP" ? "🔴 " : "🟢 "}${s.name}</span>
+              <span class="badge ${s.status === "UP" ? "up" : "down"}">${s.status}</span>
+            </div>
+            <div class="svc-meta"><span>HTTP ${s.http_code}</span><span>${s.latency_ms} ms</span></div>
+            ${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">Open UI ↗</a>` : `<span style="font-size:.75rem;color:var(--muted)">Internal telemetry</span>`}
+          </div>
+        `).join("");
+
+        // KPIs + alert highlighting
+        const svcUp = data.health.up_count, svcTot = data.health.total_count;
+        const podOk = data.pods.healthy_pods ?? 0, podTot = data.pods.total_pods ?? 0;
+        const bPassed = data.builds.passed ?? 0, bTot = data.builds.total_jobs ?? 0, bFailed = data.builds.failed ?? 0;
+        document.getElementById("kpiServices").textContent = `${svcUp}/${svcTot}`;
+        document.getElementById("kpiBoxServices").classList.toggle("is-alert", svcUp < svcTot);
+        document.getElementById("kpiPods").textContent = `${podOk}/${podTot}`;
+        document.getElementById("kpiBoxPods").classList.toggle("is-alert", podOk < podTot);
+        document.getElementById("kpiBuilds").textContent = `${bPassed}/${bTot}`;
+        document.getElementById("kpiBuildsLbl").textContent = `Passed (${win})`;
+        document.getElementById("kpiBoxBuilds").classList.toggle("is-warn", bFailed > 0);
+        document.getElementById("kpiPassRate").textContent = `${data.builds.pass_rate_pct ?? 100}%`;
+        document.getElementById("kpiAvgDur").textContent = `Avg ${data.builds.avg_duration_s ?? 0}s`;
+        document.getElementById("kpiTraces").textContent = data.traces_count ?? 0;
+
+        // Builds table + inline Failed filter & AI triage button
+        currentWindow = win;
+        allBuilds = data.builds.builds || [];
+        document.getElementById("fltFailed").textContent = `Failed (${bFailed})`;
+        const triageBtn = document.getElementById("triageFailedBtn");
+        triageBtn.textContent = `⚡ Triage ${bFailed} Failed Build(s) with AI`;
+        triageBtn.classList.toggle("hidden", bFailed === 0);
+        renderBuildsTable();
+
+        // Pods table with 1-click AI pod log inspect
+        document.getElementById("podsBody").innerHTML = (data.pods.pods || []).map(p => `
+          <tr>
+            <td>${p.namespace}</td>
+            <td>${p.name}</td>
+            <td>${p.ready || "-"}</td>
+            <td>${p.restarts ?? 0}</td>
+            <td><span class="badge ${p.healthy ? "up" : "down"}">${p.phase || p.status}</span></td>
+            <td><button class="mini-btn" onclick="sendQuick('Inspect recent Kubernetes pod logs for ${p.namespace}/${p.name} and report any errors or warnings.')">AI Logs</button></td>
+          </tr>
+        `).join("");
+
+        // Catalog table
+        document.getElementById("catalogBody").innerHTML = (data.catalog || []).map(c => `
+          <tr><td><strong>${c.tool}</strong></td><td><code>${c.version}</code></td><td>${c.role}</td></tr>
+        `).join("");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderInline(s) {
+      return escapeHtml(s)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    }
+
+    function renderMarkdown(md) {
+      const lines = (md || "").split("\n");
+      let html = "", inList = false, inTable = false, inCode = false;
+      const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+      const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.trim().startsWith("```")) {
+          closeList(); closeTable();
+          html += inCode ? "</code></pre>" : "<pre><code>";
+          inCode = !inCode;
+          continue;
+        }
+        if (inCode) { html += escapeHtml(line) + "\n"; continue; }
+
+        if (/^\s*\|.*\|\s*$/.test(line)) {
+          closeList();
+          const cells = line.trim().slice(1, -1).split("|").map(c => c.trim());
+          if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
+          if (!inTable) {
+            html += "<table><thead><tr>" + cells.map(c => `<th>${renderInline(c)}</th>`).join("") + "</tr></thead><tbody>";
+            inTable = true;
+          } else {
+            html += "<tr>" + cells.map(c => `<td>${renderInline(c)}</td>`).join("") + "</tr>";
+          }
+          continue;
+        } else {
+          closeTable();
+        }
+
+        if (/^####\s+/.test(line)) { closeList(); html += `<h4>${renderInline(line.replace(/^####\s+/, ""))}</h4>`; }
+        else if (/^###\s+/.test(line)) { closeList(); html += `<h3>${renderInline(line.replace(/^###\s+/, ""))}</h3>`; }
+        else if (/^##\s+/.test(line)) { closeList(); html += `<h3>${renderInline(line.replace(/^##\s+/, ""))}</h3>`; }
+        else if (/^\s*[-*]\s+/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${renderInline(line.replace(/^\s*[-*]\s+/, ""))}</li>`;
+        } else if (line.trim() === "") {
+          closeList();
+        } else {
+          closeList();
+          html += `<p>${renderInline(line)}</p>`;
+        }
+      }
+      closeList(); closeTable();
+      if (inCode) html += "</code></pre>";
+      return html;
+    }
+
+    function appendMsg(role, text, tools) {
+      const box = document.getElementById("chatMsgs");
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      if (role === "bot") {
+        div.innerHTML = renderMarkdown(text);
+      } else {
+        div.textContent = text;
+      }
+      if (tools && tools.length) {
+        const t = document.createElement("div");
+        t.className = "tools-used";
+        t.textContent = "MCP/LangGraph tools called: " + tools.join(", ");
+        div.appendChild(t);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendQuick(prompt) {
+      document.getElementById("chatInput").value = prompt;
+      sendChat(new Event("submit"));
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = "";
+      appendMsg("user", msg);
+      const btn = document.getElementById("sendBtn");
+      btn.disabled = true; btn.textContent = "Thinking...";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg, thread_id: threadId })
+        });
+        const data = await res.json();
+        appendMsg("bot", data.reply, data.tools_used);
+      } catch (err) {
+        appendMsg("bot", "Error contacting AI Ops backend: " + err);
+      } finally {
+        btn.disabled = false; btn.textContent = "Send";
+      }
+    }
+
+    loadOverview();
+    setRefreshInterval();
+  </script>
+</body>
+</html>

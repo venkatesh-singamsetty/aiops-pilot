@@ -1,0 +1,96 @@
+# JenkinsPilot AI Ops Portal (FastAPI + LangGraph + OpenAI + MCP)
+# Runs lightweight (100m/256Mi) in jenkins-system; shares 5th URL on Nginx Ingress (local) / Shared ALB (AWS)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenkinspilot-portal
+  namespace: jenkins-system
+  labels:
+    app: jenkinspilot-portal
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jenkinspilot-portal
+  template:
+    metadata:
+      labels:
+        app: jenkinspilot-portal
+    spec:
+      serviceAccountName: portal-reader-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: portal
+          image: jenkinspilot-portal:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: ENVIRONMENT_NAME
+              value: "local-kind"
+            - name: DOMAIN_NAME
+              value: "venkateshsingamsetty.com"
+            - name: HOST_SUFFIX
+              value: "-local"
+            - name: URL_SCHEME
+              value: "http"
+            - name: OPENAI_MODEL
+              value: "gpt-4o-mini"
+            - name: JENKINS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-admin-credentials
+                  key: jenkins-admin-user
+            - name: JENKINS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jenkins-admin-credentials
+                  key: jenkins-admin-password
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: portal-openai-secret
+                  key: OPENAI_API_KEY
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenkinspilot-portal
+  namespace: jenkins-system
+spec:
+  selector:
+    app: jenkinspilot-portal
+  ports:
+    - port: 80
+      targetPort: 8000
+      name: http

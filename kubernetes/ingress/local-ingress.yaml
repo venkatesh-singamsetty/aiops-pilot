@@ -1,0 +1,96 @@
+# Local Kind Ingress rules (port 80, zero port numbers, zero collision with AWS dev/prod!)
+# Local: *-local.<domain> | Dev: *-dev.<domain> | Prod: *.<domain>
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jenkins-local-ingress
+  namespace: jenkins-system
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: jenkins-local.venkateshsingamsetty.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jenkins-controller
+                port:
+                  number: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-local-ingress
+  namespace: argocd
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: argocd-local.venkateshsingamsetty.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-local-ingress
+  namespace: observability
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: grafana-local.venkateshsingamsetty.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kube-prometheus-stack-grafana
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prometheus-local-ingress
+  namespace: observability
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: prometheus-local.venkateshsingamsetty.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kube-prometheus-stack-prometheus
+                port:
+                  number: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aiops-local-ingress
+  namespace: jenkins-system
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: aiops-local.venkateshsingamsetty.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jenkinspilot-portal
+                port:
+                  number: 80

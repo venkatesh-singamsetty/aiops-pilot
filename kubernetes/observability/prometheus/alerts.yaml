@@ -1,0 +1,74 @@
+# Declarative SRE Alert Rules for AIOpsPilot (auto-loaded by Prometheus Operator)
+# Visible in Prometheus (/alerts) and Grafana (Alerting -> Alert rules) with zero extra RAM.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: aiopspilot-platform-alerts
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: aiopspilot.jenkins
+      rules:
+        - alert: JenkinsControllerDown
+          expr: up{job="jenkins"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            component: jenkins
+          annotations:
+            summary: "Jenkins controller scrape target is DOWN"
+            description: "Prometheus cannot scrape Jenkins /prometheus/ for more than 2 minutes."
+
+        - alert: JenkinsBuildQueueStuck
+          expr: jenkins_queue_size_value > 5
+          for: 5m
+          labels:
+            severity: warning
+            component: jenkins
+          annotations:
+            summary: "Jenkins build queue has > 5 waiting jobs"
+            description: "Queue depth has exceeded 5 for 5 minutes; check dynamic Kubernetes agent capacity."
+
+        - alert: JenkinsHighJVMMemory
+          expr: (vm_memory_heap_used / vm_memory_heap_max) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+            component: jenkins
+          annotations:
+            summary: "Jenkins JVM heap usage > 85%"
+            description: "Jenkins controller JVM heap has stayed above 85% for 5 minutes."
+
+    - name: aiopspilot.kubernetes
+      rules:
+        - alert: PlatformPodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"jenkins-system|argocd|observability"}[15m]) > 3
+          for: 2m
+          labels:
+            severity: critical
+            component: kubernetes
+          annotations:
+            summary: "Platform pod {{ $labels.namespace }}/{{ $labels.pod }} is crash-looping"
+            description: "Container {{ $labels.container }} restarted more than 3 times in the last 15 minutes."
+
+        - alert: PlatformPodNotReady
+          expr: kube_pod_status_ready{condition="true",namespace=~"jenkins-system|argocd|observability"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            component: kubernetes
+          annotations:
+            summary: "Platform pod {{ $labels.namespace }}/{{ $labels.pod }} not ready"
+            description: "Pod has been in a non-ready state for more than 5 minutes."
+
+        - alert: PlatformPVCNearFull
+          expr: (kubelet_volume_stats_used_bytes{namespace=~"jenkins-system|observability"} / kubelet_volume_stats_capacity_bytes{namespace=~"jenkins-system|observability"}) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+            component: storage
+          annotations:
+            summary: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is > 85% full"
+            description: "Persistent volume usage exceeded 85% for 10 minutes."

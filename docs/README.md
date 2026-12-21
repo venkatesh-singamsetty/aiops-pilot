@@ -1,0 +1,20 @@
+# 📚 AIOpsPilot Documentation
+
+All platform documentation is organized into **12 focused, zero-duplication guides** under `docs/` (plus the root [**QUICKSTART.md**](../QUICKSTART.md) 2-path launchpad).
+
+| Guide | What It Covers |
+| :--- | :--- |
+| [**Local Deployment Guide**](local_deployment.md) | Reusable clone-and-run Kind setup, `jenkinspilot.env` checklist, `/etc/hosts`, Profiles 1–4, local passwords, teardown |
+| [**AWS EKS Deployment Guide**](aws_deployment.md) | Reusable AWS Dev & Prod setup, OIDC + S3 state bootstrap, GitHub Secrets/Vars, GitHub Actions & CLI deploy, rollback, \$0 teardown |
+| [**Architecture & ADRs**](architecture.md) | High-level & component design, local-to-AWS portability, tool ownership boundaries, and ADRs 001–005 |
+| [**Deployment & GitOps**](deployment_and_gitops.md) | Selective Kind profiles, Argo CD multi-source GitOps, Helm base + overlays, banking-grade explicit per-env version pins |
+| [**AI Ops Portal & MCP Playbook**](ai_ops_portal.md) | 5th platform URL (`aiops`), 16 read-only MCP/LangGraph tools, and full AI troubleshooting question playbook |
+| [**MELT Observability & Alerts**](observability.md) | Prometheus + 6 SRE alerts + Alertmanager → Slack, Grafana dashboard, Alloy → Loki logs, Jenkins OTel → Tempo traces |
+| [**Jenkins CasC & Pipelines**](jenkins_casc.md) | Single `casc/jenkins.yaml`, 12 pinned plugins, dynamic K8s agents, GitHub topic Org Scan (`jenkinspilot`), sample pipelines |
+| [**Terraform & AWS Infrastructure**](terraform_and_aws.md) | Bootstrap state, VPC, EKS `1.31` Graviton, Pod Identity, S3, Route 53 (`create_route53_zone` toggle), free ACM TLS, Budgets |
+| [**Stateless Backup & DR**](backup_and_dr.md) | Quiet-down build-history-only Ansible backups (`AES-256` + `SHA-256`), live DR restore proof, verify & pre-destroy |
+| [**Security & Cost Optimization**](security_and_cost.md) | Defense-in-depth checklist, IAM/RBAC/secrets, ~\$1.60/8h AWS cost matrix, safe teardown |
+| [**Production Recommendations**](production_recommendations.md) | Exact compromises made for low-cost learning vs. enterprise production upgrades (HA, NAT, On-Demand, SSO, KMS, WAF) |
+| [**Troubleshooting & Lessons**](troubleshooting.md) | All 13 real issues encountered (`ISSUE-001`–`ISSUE-013`), resolution log, and lessons learned |
+
+> Looking for the fastest launchpad? Start with [**QUICKSTART.md**](../QUICKSTART.md), [**Local Deployment**](local_deployment.md), or [**AWS Deployment**](aws_deployment.md).
