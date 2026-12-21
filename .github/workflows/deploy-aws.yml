@@ -185,7 +185,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "$NEXT_TAG" -m "Verified PROD release ${NEXT_TAG}"
           git push origin "$NEXT_TAG"
-          gh release create "$NEXT_TAG" --title "JenkinsPilot ${NEXT_TAG}" --generate-notes
+          gh release create "$NEXT_TAG" --title "AIOpsPilot ${NEXT_TAG}" --generate-notes
           echo "Published verified PROD release tag: ${NEXT_TAG}"
 
       - name: Clean Kubernetes Ingress/ALBs Before Terraform Destroy
