@@ -131,6 +131,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: jenkinspilot-portal
+                name: aiops-pilot-portal
                 port:
                   number: 80

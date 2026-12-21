@@ -176,7 +176,7 @@ def run_chat(message: str, thread_id: str = "default") -> dict[str, Any]:
                 "```bash\n"
                 "kubectl -n jenkins-system create secret generic portal-openai-secret \\\n"
                 "  --from-literal=OPENAI_API_KEY=\"sk-...\"\n"
-                "kubectl -n jenkins-system rollout restart deploy/jenkinspilot-portal\n"
+                "kubectl -n jenkins-system rollout restart deploy/aiops-pilot-portal\n"
                 "```\n"
                 "All live health checks, build tables, and cluster metrics above work without an API key."
             ),

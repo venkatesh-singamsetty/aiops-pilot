@@ -109,9 +109,9 @@ if [ "$ENABLE_LOGS_TRACES" = "true" ]; then
 fi
 
 # Deploy AI Ops Portal (5th URL) with read-only RBAC, multi-arch GHCR image, and AWS settings
-PORTAL_IMAGE="${PORTAL_IMAGE:-ghcr.io/${GITHUB_OWNER:-venkatesh-singamsetty}/jenkinspilot-portal:latest}"
+PORTAL_IMAGE="${PORTAL_IMAGE:-ghcr.io/${GITHUB_OWNER:-venkatesh-singamsetty}/aiops-pilot-portal:latest}"
 kubectl apply -f "$ROOT_DIR/kubernetes/portal/rbac.yaml"
-sed -e "s|image: jenkinspilot-portal:local|image: ${PORTAL_IMAGE}|g" \
+sed -e "s|image: aiops-pilot-portal:local|image: ${PORTAL_IMAGE}|g" \
     -e "s|imagePullPolicy: IfNotPresent|imagePullPolicy: Always|g" \
     -e "s|value: \"local-kind\"|value: \"aws-${ENV_NAME}\"|g" \
     -e "s|value: \"-local\"|value: \"${HOST_SUFFIX}\"|g" \

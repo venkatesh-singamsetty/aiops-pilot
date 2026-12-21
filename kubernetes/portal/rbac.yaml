@@ -8,7 +8,7 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: jenkinspilot-portal-readonly
+  name: aiops-pilot-portal-readonly
 rules:
   - apiGroups: [""]
     resources: ["pods", "pods/log", "services", "events", "persistentvolumeclaims", "namespaces"]
@@ -23,12 +23,12 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: jenkinspilot-portal-readonly-binding
+  name: aiops-pilot-portal-readonly-binding
 subjects:
   - kind: ServiceAccount
     name: portal-reader-sa
     namespace: jenkins-system
 roleRef:
   kind: ClusterRole
-  name: jenkinspilot-portal-readonly
+  name: aiops-pilot-portal-readonly
   apiGroup: rbac.authorization.k8s.io
