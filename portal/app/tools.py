@@ -227,7 +227,7 @@ def list_k8s_pods(namespace: str = "all") -> dict[str, Any]:
                 "phase": pod.status.phase,
                 "ready": f"{ready}/{total}",
                 "restarts": restarts,
-                "healthy": pod.status.phase == "Running" and ready == total,
+                "healthy": pod.status.phase == "Succeeded" or (pod.status.phase == "Running" and ready == total),
             })
 
     healthy = sum(1 for p in pods_out if p.get("healthy"))
