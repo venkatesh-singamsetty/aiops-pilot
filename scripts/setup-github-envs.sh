@@ -81,6 +81,23 @@ gh api --method PUT "repos/${GITHUB_REPO}/branches/main/protection" \
 EOF
 echo "  [branch] Configured branch protection on 'main' (PR + 4 CI checks + no force-push/delete)"
 
+# 1c. Lightweight protection on long-lived 'develop' so delete_branch_on_merge never auto-deletes it
+if gh api "repos/${GITHUB_REPO}/branches/develop" >/dev/null 2>&1; then
+  gh api --method PUT "repos/${GITHUB_REPO}/branches/develop/protection" \
+    -H "Accept: application/vnd.github+json" \
+    --input - >/dev/null <<'EOF'
+{
+  "required_status_checks": null,
+  "enforce_admins": false,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+EOF
+  echo "  [branch] Protected long-lived 'develop' against accidental auto-deletion (allow_deletions: false)"
+fi
+
 # 2. Set Repository Variables (synced from aiopspilot.env / aiopspilot.env.local / .env)
 gh variable set DOMAIN_NAME --body "$DOMAIN_NAME" --repo "$GITHUB_REPO"
 gh variable set AWS_REGION --body "$AWS_REGION" --repo "$GITHUB_REPO"

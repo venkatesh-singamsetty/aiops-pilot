@@ -87,21 +87,15 @@ kubectl -n observability create secret generic alertmanager-slack-secret \
   --from-literal=webhook_url="$SLACK_HOOK" \
   --dry-run=client -o yaml | kubectl apply -f -
 
-# Install AWS Load Balancer Controller
+# Register all Helm repos once up front
 helm repo add eks https://aws.github.io/eks-charts >/dev/null 2>&1 || true
 helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1 || true
 helm repo add jenkins https://charts.jenkins.io >/dev/null 2>&1 || true
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null 2>&1 || true
+helm repo add grafana https://grafana.github.io/helm-charts >/dev/null 2>&1 || true
 helm repo update >/dev/null
 
-helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
-  --namespace kube-system \
-  --set clusterName="$CLUSTER_NAME" \
-  --set region="$AWS_REGION" \
-  --set vpcId="$VPC_ID" \
-  --wait --timeout 5m
-
-# Install Argo CD (with optional custom admin user + read-only demo user from env/GitHub Secrets)
+# Prepare Argo CD values overlay (custom admin user + read-only demo user from env/GitHub Secrets)
 DEMO_USER="${DEMO_USER:-demo}"
 TMP_ARGOCD_VALUES="$(mktemp)"
 trap 'rm -f "$TMP_ARGOCD_VALUES"' EXIT
@@ -128,8 +122,30 @@ fi
   fi
 } > "$TMP_ARGOCD_VALUES"
 
+# Wave 1 (Parallel): ALB Controller + Argo CD + kube-prometheus-stack (3 independent namespaces; installs ServiceMonitor CRDs before Jenkins)
+echo "=== Wave 1 (Parallel): Installing ALB Controller, Argo CD, and kube-prometheus-stack ==="
+helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --set clusterName="$CLUSTER_NAME" \
+  --set region="$AWS_REGION" \
+  --set vpcId="$VPC_ID" \
+  --wait --timeout 5m &
+PID_ALB=$!
+
 helm upgrade --install argocd argo/argo-cd --namespace argocd --version 10.20.12 \
-  -f "$TMP_ARGOCD_VALUES" --wait --timeout 5m
+  -f "$TMP_ARGOCD_VALUES" --wait --timeout 5m &
+PID_ARGO=$!
+
+helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+  --namespace observability --version 96.9.1 \
+  -f "$ROOT_DIR/kubernetes/observability/prometheus/values-local.yaml" \
+  -f "$ROOT_DIR/kubernetes/observability/prometheus/values-${ENV_NAME}.yaml" \
+  --wait --timeout 5m &
+PID_PROM=$!
+
+wait "$PID_ALB"
+wait "$PID_ARGO"
+wait "$PID_PROM"
 
 MTIME_B64="$(printf '%s' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | base64 | tr -d '\n')"
 PATCH_PARTS=()
@@ -149,12 +165,6 @@ if [ "${#PATCH_PARTS[@]}" -gt 0 ]; then
   kubectl -n argocd patch secret argocd-secret --type merge -p "{\"data\":{${PATCH_JSON}}}"
 fi
 
-# Install Prometheus + Grafana first so ServiceMonitor CRDs exist before Jenkins installs
-helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
-  --namespace observability --version 96.9.1 \
-  -f "$ROOT_DIR/kubernetes/observability/prometheus/values-local.yaml" \
-  -f "$ROOT_DIR/kubernetes/observability/prometheus/values-${ENV_NAME}.yaml" \
-  --wait --timeout 5m
 kubectl apply -f "$ROOT_DIR/kubernetes/observability/grafana/jenkins-dashboard-cm.yaml"
 kubectl apply -f "$ROOT_DIR/kubernetes/observability/prometheus/alerts.yaml"
 
@@ -181,12 +191,36 @@ kubectl -n jenkins-system create configmap jenkins-env-config \
   --from-literal=GITHUB_TOPIC="${GITHUB_TOPIC}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
+# Wave 2 (Parallel): Jenkins Controller + Profile 3 MELT stack (Loki, Tempo, Alloy)
+echo "=== Wave 2 (Parallel): Installing Jenkins Controller + MELT stack ==="
 helm upgrade --install jenkins-controller jenkins/jenkins \
   --namespace jenkins-system --version 5.15.20 \
   -f "$ROOT_DIR/kubernetes/jenkins/base/values.yaml" \
   -f "$ROOT_DIR/kubernetes/jenkins/controllers/controller-main/values-${ENV_NAME}.yaml" \
   --set-file controller.JCasC.configScripts.aiopspilot="$ROOT_DIR/kubernetes/jenkins/base/casc/jenkins.yaml" \
-  --wait --timeout 8m
+  --wait --timeout 8m &
+PID_JENKINS=$!
+
+WAVE2_PIDS=("$PID_JENKINS")
+if [ "$ENABLE_LOGS_TRACES" = "true" ]; then
+  helm upgrade --install loki grafana/loki --namespace observability --version 6.24.0 \
+    -f "$ROOT_DIR/kubernetes/observability/loki/values-local.yaml" \
+    --set singleBinary.persistence.storageClass=gp3-encrypted --wait --timeout 5m &
+  WAVE2_PIDS+=($!)
+
+  helm upgrade --install tempo grafana/tempo --namespace observability --version 1.16.0 \
+    -f "$ROOT_DIR/kubernetes/observability/tempo/values-local.yaml" \
+    --set persistence.storageClassName=gp3-encrypted --wait --timeout 5m &
+  WAVE2_PIDS+=($!)
+
+  helm upgrade --install alloy grafana/alloy --namespace observability --version 0.11.0 \
+    -f "$ROOT_DIR/kubernetes/observability/alloy/values-local.yaml" --wait --timeout 5m &
+  WAVE2_PIDS+=($!)
+fi
+
+for pid in "${WAVE2_PIDS[@]}"; do
+  wait "$pid"
+done
 
 # envFrom is read only at pod start: restart Jenkins if its URL/env ConfigMap changed on a re-deploy
 NEW_ENV_CM="$(kubectl -n jenkins-system get configmap jenkins-env-config -o jsonpath='{.data}')"
@@ -194,20 +228,6 @@ if [ -n "$OLD_ENV_CM" ] && [ "$OLD_ENV_CM" != "$NEW_ENV_CM" ]; then
   echo "jenkins-env-config changed; restarting Jenkins controller to pick up new URLs..."
   kubectl -n jenkins-system rollout restart statefulset/jenkins-controller
   kubectl -n jenkins-system rollout status statefulset/jenkins-controller --timeout=300s
-fi
-
-if [ "$ENABLE_LOGS_TRACES" = "true" ]; then
-  echo "Installing Profile 3 MELT stack (Loki + Tempo + Grafana Alloy)..."
-  helm repo add grafana https://grafana.github.io/helm-charts >/dev/null 2>&1 || true
-  helm repo update grafana >/dev/null
-  helm upgrade --install loki grafana/loki --namespace observability --version 6.24.0 \
-    -f "$ROOT_DIR/kubernetes/observability/loki/values-local.yaml" \
-    --set singleBinary.persistence.storageClass=gp3-encrypted --wait --timeout 5m
-  helm upgrade --install tempo grafana/tempo --namespace observability --version 1.16.0 \
-    -f "$ROOT_DIR/kubernetes/observability/tempo/values-local.yaml" \
-    --set persistence.storageClassName=gp3-encrypted --wait --timeout 5m
-  helm upgrade --install alloy grafana/alloy --namespace observability --version 0.11.0 \
-    -f "$ROOT_DIR/kubernetes/observability/alloy/values-local.yaml" --wait --timeout 5m
 fi
 
 # Register Argo CD GitOps Applications so all 5 platform apps appear Synced/Healthy in Argo CD UI
