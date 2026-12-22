@@ -16,6 +16,7 @@
 | **Branch Protection (`main`)** | `required_status_checks` | `strict: true` + all 4 CI jobs | Blocks merging stale or failing PRs into `main` |
 | **Branch Protection (`main`)** | `required_conversation_resolution` | `true` | Ensures all review threads are resolved before merge |
 | **Branch Protection (`main`)** | `allow_force_pushes` / `allow_deletions` | `false` / `false` | Protects immutable `main` release history |
+| **Branch Protection (`develop`)** | `allow_deletions` / `allow_force_pushes` | `false` / `false` (no PR gate) | Prevents `delete_branch_on_merge` from auto-deleting long-lived `develop` while still auto-cleaning `feature/*` & `dependabot/*` branches |
 | **Environments** | `dev` / `prod` | `dev`: any branch; `prod`: `main` only | Prevents unreviewed feature branches from deploying to `prod` |
 | **GHCR Packages** | Container package visibility | `public` (`aiops-pilot-portal`, `aiops-pilot-jenkins`) | Allows EKS / Kind nodes to pull images without managing `imagePullSecret` |
 | **AWS OIDC Trust** | `token.actions.githubusercontent.com:sub` | Both `repo:<owner>/<repo>:*` and `repo:<owner>@<owner_id>/<repo>@<repo_id>:*` | Supports both classic and GitHub's immutable numeric-ID OIDC subject format |
