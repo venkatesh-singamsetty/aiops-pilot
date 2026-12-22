@@ -234,15 +234,36 @@ jobs:
               aws ec2 delete-security-group --region "$AWS_REGION" --group-id "$sg" || true
             done
           fi
+          # Empty versioned S3 backup bucket before terraform destroy so BucketNotEmpty never blocks teardown
+          BACKUP_BUCKET="$(cd terraform/stack && terraform output -raw backup_bucket_name 2>/dev/null || true)"
+          if [ -n "$BACKUP_BUCKET" ]; then
+            echo "Emptying versioned backup bucket: $BACKUP_BUCKET"
+            python3 -c '
+          import json, subprocess, sys
+          b = sys.argv[1]
+          out = subprocess.check_output(["aws", "s3api", "list-object-versions", "--bucket", b, "--output", "json"])
+          data = json.loads(out)
+          objs = [{"Key": x["Key"], "VersionId": x["VersionId"]} for x in data.get("Versions", []) + data.get("DeleteMarkers", [])]
+          if objs:
+              subprocess.check_call(["aws", "s3api", "delete-objects", "--bucket", b, "--delete", json.dumps({"Objects": objs, "Quiet": True})])
+              print(f"Deleted {len(objs)} versioned object(s) from {b}")
+          ' "$BACKUP_BUCKET" || true
+          fi
 
       - name: Terraform Destroy
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
         working-directory: terraform/stack
         run: terraform destroy -auto-approve -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars"
 
-      - name: Post-Teardown Orphan Resource Check
+      - name: Clean Orphaned Available EBS Volumes & Audit Zero Leftovers
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
-        run: ./scripts/cost-check.sh
+        run: |
+          CLUSTER_NAME="aiopspilot-${ENV_NAME}-eks"
+          for vol in $(aws ec2 describe-volumes --region "$AWS_REGION" --filters Name=status,Values=available "Name=tag:kubernetes.io/cluster/${CLUSTER_NAME},Values=owned" --query 'Volumes[].VolumeId' --output text 2>/dev/null || true); do
+            echo "Deleting orphaned EBS volume from ${CLUSTER_NAME}: $vol"
+            aws ec2 delete-volume --region "$AWS_REGION" --volume-id "$vol" || true
+          done
+          ./scripts/cost-check.sh
 
       - name: Auto-Update Live Status in docs/dashboard.md
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION != 'plan'
