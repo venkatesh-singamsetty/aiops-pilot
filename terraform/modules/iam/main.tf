@@ -214,6 +214,7 @@ resource "aws_iam_role_policy" "alb_controller" {
           "elasticloadbalancing:RemoveListenerCertificates",
           "elasticloadbalancing:RemoveTags",
           "elasticloadbalancing:SetIpAddressType",
+          "elasticloadbalancing:SetRulePriorities",
           "elasticloadbalancing:SetSecurityGroups",
           "elasticloadbalancing:SetSubnets"
         ]
