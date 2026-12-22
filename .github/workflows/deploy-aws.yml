@@ -253,7 +253,17 @@ jobs:
       - name: Terraform Destroy
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
         working-directory: terraform/stack
-        run: terraform destroy -auto-approve -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars"
+        run: |
+          VPC_ID="$(terraform output -raw vpc_id 2>/dev/null || true)"
+          if ! terraform destroy -auto-approve -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars"; then
+            echo "Sweeping any remaining k8s-* Security Groups in ${VPC_ID} now that EKS is deleted, then retrying destroy..."
+            if [ -n "$VPC_ID" ]; then
+              for sg in $(aws ec2 describe-security-groups --region "$AWS_REGION" --filters "Name=vpc-id,Values=${VPC_ID}" --query "SecurityGroups[?GroupName!='default' && contains(GroupName,'k8s-')].GroupId" --output text 2>/dev/null || true); do
+                aws ec2 delete-security-group --region "$AWS_REGION" --group-id "$sg" || true
+              done
+            fi
+            terraform destroy -auto-approve -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars"
+          fi
 
       - name: Clean Orphaned Available EBS Volumes & Audit Zero Leftovers
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
