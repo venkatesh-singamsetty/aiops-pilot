@@ -214,11 +214,25 @@ jobs:
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
         run: |
           CLUSTER_NAME="$(cd terraform/stack && terraform output -raw eks_cluster_name 2>/dev/null || true)"
+          VPC_ID="$(cd terraform/stack && terraform output -raw vpc_id 2>/dev/null || true)"
           if [ -n "$CLUSTER_NAME" ]; then
             aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME" || true
-            kubectl delete ingress --all -A --ignore-not-found || true
-            echo "Waiting 30s for AWS Load Balancer Controller to release Shared ALB..."
-            sleep 30
+            kubectl delete ingress --all -A --ignore-not-found --request-timeout=15s || true
+          fi
+          # AWS-API fallback: guarantees Shared ALB, Target Groups, and k8s SGs are removed even if EKS API CIDR blocks kubectl
+          if [ -n "$VPC_ID" ]; then
+            ALBS="$(aws elbv2 describe-load-balancers --region "$AWS_REGION" --query "LoadBalancers[?VpcId=='${VPC_ID}'].LoadBalancerArn" --output text 2>/dev/null || true)"
+            for arn in $ALBS; do
+              echo "Deleting ALB in ${VPC_ID}: $arn"
+              aws elbv2 delete-load-balancer --region "$AWS_REGION" --load-balancer-arn "$arn" || true
+            done
+            [ -n "$ALBS" ] && echo "Waiting 40s for ALB ENIs to release..." && sleep 40
+            for tg in $(aws elbv2 describe-target-groups --region "$AWS_REGION" --query "TargetGroups[?VpcId=='${VPC_ID}'].TargetGroupArn" --output text 2>/dev/null || true); do
+              aws elbv2 delete-target-group --region "$AWS_REGION" --target-group-arn "$tg" || true
+            done
+            for sg in $(aws ec2 describe-security-groups --region "$AWS_REGION" --filters "Name=vpc-id,Values=${VPC_ID}" --query "SecurityGroups[?GroupName!='default' && contains(GroupName,'k8s-')].GroupId" --output text 2>/dev/null || true); do
+              aws ec2 delete-security-group --region "$AWS_REGION" --group-id "$sg" || true
+            done
           fi
 
       - name: Terraform Destroy
