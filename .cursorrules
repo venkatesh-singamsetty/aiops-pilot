@@ -1,0 +1,10 @@
+# Cursor Rules — AIOpsPilot (DevOps & AIOps Platform)
+# Canonical instructions live in AGENTS.md and .agents/project-guidelines.md
+
+1. Local-first development is mandatory. Validate changes on local Kind (aiopspilot-local) before AWS. NEVER provision AWS resources without explicit user approval.
+2. Zero secrets in Git. Use K8s Secrets, GitHub Secrets, or env vars. Always validate with `gitleaks detect --source . --no-banner`.
+3. Never hardcode domain names or GitHub orgs — sync via `aiopspilot.env` + `./scripts/apply-config.sh`.
+4. Follow Banking/Regulated GitOps: explicit per-environment version pins in `kubernetes/argocd/applications/*-{local,dev,prod}.yaml` and `kubernetes/jenkins/controllers/controller-main/values-{local,dev,prod}.yaml`.
+5. Keep AI Ops Portal (`portal/`) strictly read-only (`portal-reader-sa`), token-bounded (`recursion_limit: 15`), and multi-arch compatible (`linux/arm64,linux/amd64`).
+6. Run `./scripts/validate-local.sh` and `python3 -m py_compile portal/app/*.py` before committing.
+7. Keep `docs/` flat and zero-duplication; record only actual encountered issues in `docs/troubleshooting.md`.

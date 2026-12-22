@@ -1,0 +1,230 @@
+name: Deploy AWS EKS (OIDC)
+
+on:
+  # Strictly manual (workflow_dispatch ONLY) — nothing ever touches AWS automatically on push/merge.
+  # - dev:  deployable manually from ANY branch
+  # - prod: restricted by GitHub Environment policy to 'main' branch only (after PR review)
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target AWS environment (dev: any branch | prod: main branch only)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+      action:
+        description: "Action: plan (read-only), deploy, rollback (to prior verified tag), or destroy"
+        required: true
+        default: "plan"
+        type: choice
+        options:
+          - plan
+          - deploy
+          - rollback
+          - destroy
+      target_ref:
+        description: "For rollback: 'previous' or tag (e.g. v1.0.0). For deploy: optional tag/SHA (blank = branch HEAD)."
+        required: false
+        default: ""
+        type: string
+      enable_logs_traces:
+        description: "Install Profile 3 MELT stack (Loki + Tempo + Alloy) on EKS"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: aws-eks-${{ github.event.inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: write
+
+jobs:
+  eks_lifecycle:
+    name: "EKS ${{ github.event.inputs.environment || 'dev' }} — ${{ github.event.inputs.action || 'plan' }}"
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+    env:
+      ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
+      ACTION: ${{ github.event.inputs.action || 'plan' }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'example.com' }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      ENABLE_LOGS_TRACES: ${{ github.event.inputs.enable_logs_traces || 'true' }}
+    steps:
+      - name: Resolve Target Ref & Mode (Supports 'rollback' -> 'previous' Tag)
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ github.event.inputs.target_ref || '' }}
+        run: |
+          if [ "$ACTION" = "rollback" ]; then
+            echo "is_rollback=true" >> "$GITHUB_OUTPUT"
+            if [ -z "$INPUT_REF" ] || [ "$INPUT_REF" = "previous" ]; then
+              TAG="$(gh release list -R "$GITHUB_REPOSITORY" --limit 2 --json tagName -q '.[1].tagName // .[0].tagName')"
+              if [ -z "$TAG" ]; then
+                echo "::error::No previous GitHub Release tag found for rollback."
+                exit 1
+              fi
+              echo "checkout_ref=$TAG" >> "$GITHUB_OUTPUT"
+              echo "Resolved rollback target to previous release tag: $TAG"
+            else
+              echo "checkout_ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
+              echo "Resolved rollback target to requested ref: $INPUT_REF"
+            fi
+          else
+            echo "is_rollback=false" >> "$GITHUB_OUTPUT"
+            echo "checkout_ref=${INPUT_REF:-$GITHUB_REF}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.resolve.outputs.checkout_ref }}
+          fetch-depth: 0
+
+      - name: Check OIDC configuration
+        id: check_oidc
+        run: |
+          if [ -z "${{ vars.AWS_ROLE_ARN }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::AWS_ROLE_ARN is not set yet. Run ./scripts/bootstrap-oidc.sh when ready to enable AWS OIDC."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure AWS Credentials (Keyless OIDC)
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: aiopspilot-${{ env.ENV_NAME }}-${{ github.run_id }}
+
+      - name: Setup Terraform
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.14.3"
+
+      - name: Install kubectl & Helm
+        if: steps.check_oidc.outputs.configured == 'true' && env.ACTION != 'plan'
+        run: |
+          curl -sSL "https://dl.k8s.io/release/v1.31.4/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl
+          chmod +x /usr/local/bin/kubectl
+          curl -sSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+      - name: Resolve Dynamic Runner IP & Build Terraform Vars
+        if: steps.check_oidc.outputs.configured == 'true'
+        run: |
+          RUNNER_IP="$(curl -s https://checkip.amazonaws.com)/32"
+
+          CIDRS="\"${RUNNER_IP}\""
+          if [ -n "${{ vars.ADMIN_IP_CIDR }}" ]; then
+            CIDRS="${CIDRS}, \"${{ vars.ADMIN_IP_CIDR }}\""
+          fi
+
+          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          cat <<EOF > "terraform/stack/ci.auto.tfvars"
+          aws_region          = "${AWS_REGION}"
+          domain_name         = "${DOMAIN_NAME}"
+          create_route53_zone = false
+          backup_bucket_name  = "aiopspilot-${ENV_NAME}-backups-${ACCOUNT_ID}"
+          budget_alert_email  = "${{ secrets.BUDGET_ALERT_EMAIL || 'devops@example.com' }}"
+          allowed_api_cidrs   = [${CIDRS}]
+          EOF
+
+      - name: Terraform Init (Remote S3 State + Native Lockfile)
+        if: steps.check_oidc.outputs.configured == 'true'
+        working-directory: terraform/stack
+        run: |
+          if [ -n "$TF_STATE_BUCKET" ]; then
+            terraform init -reconfigure \
+              -backend-config="bucket=${TF_STATE_BUCKET}" \
+              -backend-config="key=aiopspilot/${ENV_NAME}/terraform.tfstate" \
+              -backend-config="region=${AWS_REGION}" \
+              -backend-config="encrypt=true" \
+              -backend-config="use_lockfile=true"
+          else
+            terraform init -backend=false
+          fi
+
+      - name: Terraform Plan
+        if: steps.check_oidc.outputs.configured == 'true' && (env.ACTION == 'plan' || env.ACTION == 'deploy' || env.ACTION == 'rollback')
+        working-directory: terraform/stack
+        run: terraform plan -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars" -out=tfplan
+
+      - name: Terraform Apply (Provision / Rollback EKS + VPC + Pod Identity + S3 + Wildcard ACM)
+        if: steps.check_oidc.outputs.configured == 'true' && (env.ACTION == 'deploy' || env.ACTION == 'rollback')
+        working-directory: terraform/stack
+        run: terraform apply -auto-approve tfplan
+
+      - name: Bootstrap Kubernetes Apps, Shared HTTPS ALB & 5 Route 53 URLs
+        if: steps.check_oidc.outputs.configured == 'true' && (env.ACTION == 'deploy' || env.ACTION == 'rollback')
+        env:
+          PLATFORM_ADMIN_USER: ${{ vars.PLATFORM_ADMIN_USER || 'admin' }}
+          DEMO_USER: ${{ vars.DEMO_USER || 'demo' }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          JENKINS_ADMIN_PASSWORD: ${{ secrets.JENKINS_ADMIN_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          ARGOCD_ADMIN_PASSWORD: ${{ secrets.ARGOCD_ADMIN_PASSWORD }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: ./scripts/aws-bootstrap-k8s.sh
+
+      - name: Auto-Cut Verified SemVer Release Tag (PROD Deploy Only)
+        if: steps.check_oidc.outputs.configured == 'true' && env.ENV_NAME == 'prod' && env.ACTION == 'deploy' && steps.resolve.outputs.is_rollback != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST="$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1)"
+          if [ -z "$LATEST" ]; then
+            NEXT_TAG="v1.0.0"
+          else
+            IFS='.' read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+            NEXT_TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$NEXT_TAG" -m "Verified PROD release ${NEXT_TAG}"
+          git push origin "$NEXT_TAG"
+          gh release create "$NEXT_TAG" --title "AIOpsPilot ${NEXT_TAG}" --generate-notes
+          echo "Published verified PROD release tag: ${NEXT_TAG}"
+
+      - name: Clean Kubernetes Ingress/ALBs Before Terraform Destroy
+        if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
+        run: |
+          CLUSTER_NAME="$(cd terraform/stack && terraform output -raw eks_cluster_name 2>/dev/null || true)"
+          if [ -n "$CLUSTER_NAME" ]; then
+            aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME" || true
+            kubectl delete ingress --all -A --ignore-not-found || true
+            echo "Waiting 30s for AWS Load Balancer Controller to release Shared ALB..."
+            sleep 30
+          fi
+
+      - name: Terraform Destroy
+        if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
+        working-directory: terraform/stack
+        run: terraform destroy -auto-approve -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars"
+
+      - name: Post-Teardown Orphan Resource Check
+        if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
+        run: ./scripts/cost-check.sh
+
+      - name: Auto-Update Live Status in docs/dashboard.md
+        if: steps.check_oidc.outputs.configured == 'true' && env.ACTION != 'plan'
+        run: |
+          REF_LABEL="$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)"
+          ./scripts/update-dashboard.sh "$ENV_NAME" "$ACTION" "$REF_LABEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet docs/dashboard.md; then
+            git add docs/dashboard.md
+            git commit -m "docs(dashboard): update ${ENV_NAME} status after ${ACTION} [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || echo "::notice::Could not auto-push dashboard update to protected branch '${GITHUB_REF_NAME}'."
+          fi

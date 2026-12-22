@@ -1,0 +1,27 @@
+# Pinned Jenkins plugins verified against Jenkins LTS 2.580.3-jdk21 / chart 5.15.20
+
+# Core CI/CD, GitOps & Kubernetes Agents
+kubernetes:4568.v451eb_61b_83ea_
+workflow-aggregator:608.v67378e9d3db_1
+git:5.11.1
+configuration-as-code:2160.v83dd55ee0c65
+job-dsl:3759.v91c1108cc4dd
+credentials-binding:728.v902a_273b_8947
+github-branch-source:1989.v8b_98b_d4859b_7
+basic-branch-build-strategies:317.v85b_331d6cc42
+
+# Observability (MELT Metrics & Traces)
+prometheus:886.v7c990f6321f3
+opentelemetry:3.1605.v37c3e29857e5
+
+# Day-to-Day DevOps UI & Pipeline Utilities
+pipeline-graph-view:1053.v9df19e6ceed2
+pipeline-stage-view:2.41
+pipeline-utility-steps:3.810.va_7672d206740
+build-timeout:1.41
+ws-cleanup:0.49
+junit:1458.1460.vd53b_087eeb_2c
+http_request:1.709.vefa_1b_db_d81a_e
+slack:862.v5d6f391091f6
+timestamper:1042.v7996c05c9c96
+ansicolor:562.v03df559b_e475

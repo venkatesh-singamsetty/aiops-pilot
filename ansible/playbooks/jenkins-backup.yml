@@ -1,0 +1,6 @@
+---
+- name: AIOpsPilot — Jenkins Stateless Build-History Backup
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - role: jenkins_backup

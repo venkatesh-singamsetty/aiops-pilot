@@ -1,0 +1,133 @@
+# Lightweight kube-prometheus-stack values for Local Kind (16 GB Mac)
+# Profile 2: Prometheus + Grafana + Node Exporter + kube-state-metrics + Jenkins metrics
+# Access Grafana: http://grafana-local.<DOMAIN_NAME> (or http://localhost:3000)
+
+alertmanager:
+  enabled: true # Lightweight (~50Mi); routes AIOpsPilot platform alerts to Slack #alerts
+  alertmanagerSpec:
+    # Secret `alertmanager-slack-secret` (key: webhook_url) is created OUTSIDE Git
+    secrets:
+      - alertmanager-slack-secret
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "32Mi"
+      limits:
+        cpu: "100m"
+        memory: "96Mi"
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: "null"
+      group_by: ["alertname", "namespace"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        # Only our platform alerts (carry a `component` label) go to Slack; default kube-prometheus noise is dropped
+        - receiver: slack-alerts
+          matchers:
+            - component=~".+"
+    receivers:
+      - name: "null"
+      - name: slack-alerts
+        slack_configs:
+          - api_url_file: /etc/alertmanager/secrets/alertmanager-slack-secret/webhook_url
+            channel: "#alerts"
+            send_resolved: true
+            title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})'
+            text: |-
+              {{ range .Alerts }}*{{ .Annotations.summary }}*
+              {{ .Annotations.description }}
+              {{ end }}
+
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false # Kind binds kube-proxy metrics to 127.0.0.1:10249
+
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    scrapeInterval: 15s
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+    additionalScrapeConfigs:
+      - job_name: "jenkins"
+        metrics_path: "/prometheus/"
+        scrape_interval: 15s
+        static_configs:
+          - targets: ["jenkins-controller.jenkins-system.svc.cluster.local:8080"]
+            labels:
+              service: "jenkins-controller"
+              namespace: "jenkins-system"
+
+grafana:
+  enabled: true
+  admin:
+    existingSecret: "grafana-admin-credentials"
+    userKey: "admin-user"
+    passwordKey: "admin-password"
+  service:
+    type: NodePort
+    nodePort: 30300
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: observability
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki.observability.svc.cluster.local:3100
+      access: proxy
+      isDefault: false
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      url: http://tempo.observability.svc.cluster.local:3100
+      access: proxy
+      isDefault: false
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: "25m"
+      memory: "64Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: "25m"
+      memory: "32Mi"
+    limits:
+      cpu: "250m"
+      memory: "64Mi"
+
+# Upstream CPUThrottlingHigh also fires for short-lived Jenkins build-agent pods that are throttled by design.
+# AIOpsPilot's own SRE alerts (alerts.yaml) cover platform health, so the noisy upstream rule is disabled.
+defaultRules:
+  disabled:
+    CPUThrottlingHigh: true

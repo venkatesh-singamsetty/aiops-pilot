@@ -1,0 +1,65 @@
+# Lightweight Argo CD Helm values for Local Kind (16 GB Mac)
+# Access: http://argocd-local.<DOMAIN_NAME> (or http://localhost:8443)
+
+configs:
+  params:
+    server.insecure: true
+
+dex:
+  enabled: false # Disabled locally to save ~150 MiB RAM
+
+notifications:
+  enabled: false # Disabled locally to save ~100 MiB RAM
+
+server:
+  replicas: 1
+  service:
+    type: NodePort
+    nodePortHttp: 30443
+    nodePortHttps: 30444
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "250m"
+      memory: "256Mi"
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+repoServer:
+  replicas: 1
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+applicationSet:
+  replicas: 1
+  resources:
+    requests:
+      cpu: "25m"
+      memory: "64Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+
+redis:
+  resources:
+    requests:
+      cpu: "25m"
+      memory: "64Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"

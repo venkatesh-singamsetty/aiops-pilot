@@ -1,0 +1,98 @@
+# Explicit Per-Env Argo CD Pins — LOCAL Observability Stack (MELT)
+# Regulated-enterprise pattern: every chart version is explicitly pinned per environment.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-prometheus-local
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: "96.9.1"
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/kubernetes/observability/prometheus/values-local.yaml
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-loki-local
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: loki
+      targetRevision: "6.24.0"
+      helm:
+        releaseName: loki
+        valueFiles:
+          - $values/kubernetes/observability/loki/values-local.yaml
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-tempo-local
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: tempo
+      targetRevision: "1.16.0"
+      helm:
+        releaseName: tempo
+        valueFiles:
+          - $values/kubernetes/observability/tempo/values-local.yaml
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-alloy-local
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: alloy
+      targetRevision: "0.11.0"
+      helm:
+        releaseName: alloy
+        valueFiles:
+          - $values/kubernetes/observability/alloy/values-local.yaml
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

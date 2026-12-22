@@ -1,0 +1,172 @@
+name: Jenkins Backup & Restore (DR)
+
+on:
+  # Automated daily backup at 2:00 AM CST (08:00 UTC; skips cleanly with exit 0 if EKS cluster is torn down)
+  schedule:
+    - cron: "0 8 * * *"
+
+  # Manual on-demand backup OR restore (restore is NEVER triggered by cron)
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target AWS EKS environment (dev | prod)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+      action:
+        description: "Action: backup (quiet-down -> AES-256 -> S3) or restore (S3 -> decrypt -> restart)"
+        required: true
+        default: "backup"
+        type: choice
+        options:
+          - backup
+          - restore
+      backup_file:
+        description: "For restore only: S3 archive filename (e.g. jenkins-history-20261222T020000Z.tar.gz.enc). Leave blank for latest."
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: jenkins-dr-${{ github.event.inputs.environment || 'prod' }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  jenkins_dr:
+    name: "Jenkins ${{ github.event.inputs.action || 'backup' }} (${{ github.event.inputs.environment || 'prod' }})"
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'prod' }}
+    env:
+      ENV_NAME: ${{ github.event.inputs.environment || 'prod' }}
+      ACTION: ${{ github.event.inputs.action || 'backup' }}
+      BACKUP_FILE_INPUT: ${{ github.event.inputs.backup_file || '' }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'example.com' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check OIDC & Passphrase Configuration
+        id: preflight
+        env:
+          HAS_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE != '' }}
+        run: |
+          if [ -z "${{ vars.AWS_ROLE_ARN }}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::AWS_ROLE_ARN is not configured yet. Skipping Jenkins DR run."
+            exit 0
+          fi
+          if [ "$HAS_PASSPHRASE" != "true" ]; then
+            echo "::error::BACKUP_PASSPHRASE secret is not set. Add it to .env and run ./scripts/setup-github-envs.sh."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS Credentials (Keyless OIDC)
+        if: steps.preflight.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: aiopspilot-dr-${{ env.ENV_NAME }}-${{ github.run_id }}
+
+      - name: Check if Target EKS Cluster Is Active
+        id: cluster
+        if: steps.preflight.outputs.ready == 'true'
+        run: |
+          CLUSTER_NAME="aiopspilot-${ENV_NAME}-eks"
+          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          STATUS="$(aws eks describe-cluster --region "$AWS_REGION" --name "$CLUSTER_NAME" --query 'cluster.status' --output text 2>/dev/null || true)"
+          if [ "$STATUS" != "ACTIVE" ]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::EKS cluster '${CLUSTER_NAME}' is not ACTIVE (status: '${STATUS:-not-found}'). Skipping DR run cleanly."
+            exit 0
+          fi
+          echo "active=true" >> "$GITHUB_OUTPUT"
+          echo "cluster_name=${CLUSTER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "backup_bucket=aiopspilot-${ENV_NAME}-backups-${ACCOUNT_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Install kubectl & Ansible
+        if: steps.cluster.outputs.active == 'true'
+        run: |
+          curl -sSL "https://dl.k8s.io/release/v1.31.4/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl
+          chmod +x /usr/local/bin/kubectl
+          python3 -m pip install --quiet ansible-core
+
+      - name: Temporarily Allowlist Runner IP on EKS API
+        id: allowlist
+        if: steps.cluster.outputs.active == 'true'
+        run: |
+          CLUSTER_NAME="${{ steps.cluster.outputs.cluster_name }}"
+          RUNNER_IP="$(curl -s https://checkip.amazonaws.com)/32"
+          ORIG_CIDRS="$(aws eks describe-cluster --region "$AWS_REGION" --name "$CLUSTER_NAME" \
+            --query 'cluster.resourcesVpcConfig.publicAccessCidrs' --output json | jq -c .)"
+          echo "orig_cidrs=${ORIG_CIDRS}" >> "$GITHUB_OUTPUT"
+
+          NEW_CIDRS="$(jq -c --arg ip "$RUNNER_IP" 'if index($ip) then . else . + [$ip] end' <<< "$ORIG_CIDRS")"
+
+          if [ "$NEW_CIDRS" != "$ORIG_CIDRS" ]; then
+            UPDATE_ID="$(aws eks update-cluster-config --region "$AWS_REGION" --name "$CLUSTER_NAME" \
+              --resources-vpc-config "{\"endpointPublicAccess\":true,\"publicAccessCidrs\":${NEW_CIDRS}}" \
+              --query 'update.id' --output text)"
+            echo "modified=true" >> "$GITHUB_OUTPUT"
+            for _ in $(seq 1 30); do
+              USTATUS="$(aws eks describe-update --region "$AWS_REGION" --name "$CLUSTER_NAME" --update-id "$UPDATE_ID" --query 'update.status' --output text)"
+              [ "$USTATUS" = "Successful" ] && break
+              [ "$USTATUS" = "Failed" ] && echo "::error::EKS CIDR update failed" && exit 1
+              sleep 10
+            done
+          else
+            echo "modified=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Jenkins Backup or Restore via Ansible
+        if: steps.cluster.outputs.active == 'true'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_TARGET: s3
+          BACKUP_S3_BUCKET: ${{ steps.cluster.outputs.backup_bucket }}
+        run: |
+          CLUSTER_NAME="${{ steps.cluster.outputs.cluster_name }}"
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME"
+
+          HOST_SUFFIX=""
+          [ "$ENV_NAME" != "prod" ] && HOST_SUFFIX="-${ENV_NAME}"
+          export JENKINS_URL="https://jenkins${HOST_SUFFIX}.${DOMAIN_NAME}"
+
+          if [ "$ACTION" = "backup" ]; then
+            echo "=== Running encrypted Jenkins backup to s3://${BACKUP_S3_BUCKET}/jenkins-history/ ==="
+            ./scripts/backup.sh
+          else
+            TARGET_FILE="$BACKUP_FILE_INPUT"
+            if [ -z "$TARGET_FILE" ] || [ "$TARGET_FILE" = "latest" ]; then
+              TARGET_FILE="$(aws s3api list-objects-v2 --bucket "$BACKUP_S3_BUCKET" --prefix "jenkins-history/" \
+                --query "reverse(sort_by(Contents[?ends_with(Key, '.tar.gz.enc')], &LastModified))[0].Key" \
+                --output text | xargs basename)"
+              if [ -z "$TARGET_FILE" ] || [ "$TARGET_FILE" = "None" ]; then
+                echo "::error::No backup archive (*.tar.gz.enc) found in s3://${BACKUP_S3_BUCKET}/jenkins-history/"
+                exit 1
+              fi
+              echo "Resolved latest S3 backup archive: ${TARGET_FILE}"
+            fi
+            export BACKUP_FILE="$TARGET_FILE"
+            echo "=== Restoring Jenkins from s3://${BACKUP_S3_BUCKET}/jenkins-history/${BACKUP_FILE} ==="
+            ./scripts/restore.sh
+          fi
+
+      - name: Revoke Temporary Runner IP from EKS API
+        if: always() && steps.allowlist.outputs.modified == 'true'
+        env:
+          CLUSTER_NAME: ${{ steps.cluster.outputs.cluster_name }}
+          ORIG_CIDRS: ${{ steps.allowlist.outputs.orig_cidrs }}
+        run: |
+          aws eks update-cluster-config --region "$AWS_REGION" --name "$CLUSTER_NAME" \
+            --resources-vpc-config "{\"endpointPublicAccess\":true,\"publicAccessCidrs\":${ORIG_CIDRS}}" >/dev/null
+          echo "Restored original EKS publicAccessCidrs."

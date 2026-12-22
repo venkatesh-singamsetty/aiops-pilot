@@ -1,0 +1,105 @@
+# Explicit Per-Env Argo CD Pins — AWS DEV Observability Stack (MELT)
+# Test chart upgrades here first before promoting to observability-prod.yaml via PR to main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-prometheus-dev
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: "96.9.1"
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/kubernetes/observability/prometheus/values-local.yaml
+          - $values/kubernetes/observability/prometheus/values-dev.yaml
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-loki-dev
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: loki
+      targetRevision: "6.24.0"
+      helm:
+        releaseName: loki
+        valueFiles:
+          - $values/kubernetes/observability/loki/values-local.yaml
+        parameters:
+          - name: singleBinary.persistence.storageClass
+            value: gp3-encrypted
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-tempo-dev
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: tempo
+      targetRevision: "1.16.0"
+      helm:
+        releaseName: tempo
+        valueFiles:
+          - $values/kubernetes/observability/tempo/values-local.yaml
+        parameters:
+          - name: persistence.storageClassName
+            value: gp3-encrypted
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aiopspilot-alloy-dev
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: alloy
+      targetRevision: "0.11.0"
+      helm:
+        releaseName: alloy
+        valueFiles:
+          - $values/kubernetes/observability/alloy/values-local.yaml
+    - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
+      targetRevision: develop
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

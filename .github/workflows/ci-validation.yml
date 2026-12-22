@@ -1,0 +1,164 @@
+name: CI Static & Security Validation
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  terraform-checks:
+    name: Terraform fmt, validate, TFLint & Checkov
+    runs-on: ubuntu-latest
+    env:
+      TF_PLUGIN_CACHE_DIR: /tmp/tf-plugin-cache
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check if Terraform files exist
+        id: check_tf
+        run: |
+          if find terraform -name '*.tf' 2>/dev/null | grep -q .; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Cache Terraform & TFLint Plugins
+        if: steps.check_tf.outputs.exists == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/tf-plugin-cache
+            ~/.tflint.d/plugins
+          key: tf-tflint-${{ runner.os }}-${{ hashFiles('terraform/**/.terraform.lock.hcl', 'terraform/**/.tflint.hcl') }}
+          restore-keys: |
+            tf-tflint-${{ runner.os }}-
+      - uses: hashicorp/setup-terraform@v4
+        if: steps.check_tf.outputs.exists == 'true'
+        with:
+          terraform_version: "1.14.3"
+      - name: Terraform fmt check
+        if: steps.check_tf.outputs.exists == 'true'
+        run: terraform fmt -check -recursive terraform/
+      - name: Terraform validate
+        if: steps.check_tf.outputs.exists == 'true'
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          for dir in terraform/bootstrap terraform/stack; do
+            if [ -f "$dir/main.tf" ]; then
+              echo "Validating $dir"
+              (cd "$dir" && terraform init -backend=false -input=false && terraform validate)
+            fi
+          done
+      - uses: terraform-linters/setup-tflint@v6
+        if: steps.check_tf.outputs.exists == 'true'
+      - name: Run TFLint
+        if: steps.check_tf.outputs.exists == 'true'
+        run: tflint --init && tflint --chdir=terraform --recursive
+      - name: Run Checkov
+        if: steps.check_tf.outputs.exists == 'true'
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform/
+          framework: terraform
+          soft_fail: false
+
+  kubernetes-and-helm:
+    name: Helm Lint & Kubernetes Manifest Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: Cache kubeconform binary
+        id: cache_kc
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/kubeconform
+          key: kubeconform-${{ runner.os }}-v0.6.7
+      - name: Install kubeconform
+        if: steps.cache_kc.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar -xz -C ~/.local/bin kubeconform
+      - name: Validate Kubernetes manifests
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          if [ -d kubernetes/namespaces ] || [ -d kubernetes/rbac ] || [ -d kubernetes/security ]; then
+            find kubernetes/namespaces kubernetes/rbac kubernetes/security -name '*.yaml' 2>/dev/null | xargs -r kubeconform -strict -summary
+          else
+            echo "No raw Kubernetes manifests yet; skipping."
+          fi
+      - name: Lint local Helm charts
+        run: |
+          for chart in $(find kubernetes -name 'Chart.yaml' -exec dirname {} \; 2>/dev/null); do
+            helm lint "$chart"
+          done
+
+  ansible-syntax:
+    name: Ansible Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check if Ansible playbooks exist
+        id: check_ans
+        run: |
+          if find ansible/playbooks -name '*.yml' -o -name '*.yaml' 2>/dev/null | grep -q .; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v7
+        if: steps.check_ans.outputs.exists == 'true'
+        with:
+          python-version: "3.15"
+      - name: Cache pip packages (Ansible)
+        if: steps.check_ans.outputs.exists == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-ansible-${{ runner.os }}-py315
+      - name: Install Ansible
+        if: steps.check_ans.outputs.exists == 'true'
+        run: pip install --quiet ansible-core
+      - name: Run Ansible syntax check
+        if: steps.check_ans.outputs.exists == 'true'
+        run: |
+          for pb in ansible/playbooks/*.yml ansible/playbooks/*.yaml; do
+            if [ -f "$pb" ]; then
+              (cd ansible && ansible-playbook --syntax-check "playbooks/$(basename "$pb")")
+            fi
+          done
+
+  trivy-scan:
+    name: Trivy Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Trivy filesystem vulnerability scan (cached DB)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "1"
+          cache: true
