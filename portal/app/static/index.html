@@ -405,7 +405,7 @@
         const fav = document.getElementById("favicon");
         if (fav) {
           const dotColor = activeAlerts.length > 0 ? "%23EF4444" : "%2322C55E";
-          fav.href = fav.href.replace(/%23(22C55E|EF4444)(?='%2F%3E%3C%2Fsvg%3E|'\/>)/, dotColor);
+          fav.href = fav.href.replace(/%23(22C55E|EF4444)/, dotColor);
         }
 
         // Services grid (highlights DOWN/DEGRADED cards in pulsing red)
