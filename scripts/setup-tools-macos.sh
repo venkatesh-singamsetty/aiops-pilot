@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# JenkinsPilot macOS Tool Setup & Version Check Script
+# AIOpsPilot macOS Tool Setup & Version Check Script
 # Usage:
 #   ./scripts/setup-tools-macos.sh              # Install missing tools via Homebrew + print versions
 #   ./scripts/setup-tools-macos.sh --check-only # Only print installed versions
@@ -24,7 +24,7 @@ BREW_PACKAGES=(
   awscli
 )
 
-echo "=== JenkinsPilot macOS Tool Setup ==="
+echo "=== AIOpsPilot macOS Tool Setup ==="
 
 if [[ "$CHECK_ONLY" == "false" ]]; then
   if ! command -v brew >/dev/null 2>&1; then

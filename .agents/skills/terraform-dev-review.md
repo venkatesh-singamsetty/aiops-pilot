@@ -9,7 +9,7 @@
 - **Rules**:
   - Pin Terraform and provider version constraints.
   - Keep state outside EKS (`terraform/bootstrap/`).
-  - Tag all AWS resources with `Project=JenkinsPilot`, `Environment`, and `ManagedBy=Terraform`.
+  - Tag all AWS resources with `Project=AIOpsPilot`, `Environment`, and `ManagedBy=Terraform`.
   - Never run `terraform apply` without explicit user approval.
 - **Validation Steps**:
   1. `terraform fmt -check -recursive terraform/`

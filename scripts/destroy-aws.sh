@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-echo "=== JenkinsPilot Safe AWS Teardown ==="
+echo "=== AIOpsPilot Safe AWS Teardown ==="
 echo "Step 1: Running pre-destroy safety checks..."
 "$ROOT_DIR/scripts/pre-destroy-check.sh"
 

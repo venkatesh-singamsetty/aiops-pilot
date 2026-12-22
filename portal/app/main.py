@@ -1,4 +1,4 @@
-"""JenkinsPilot AI Ops Portal — FastAPI Backend."""
+"""AIOpsPilot AI Ops Portal — FastAPI Backend."""
 
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app import agent, tools as ops
 
-app = FastAPI(title="JenkinsPilot AI Ops Portal", version="1.0.0")
+app = FastAPI(title="AIOpsPilot AI Ops Portal", version="1.0.0")
 
 STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

@@ -4,17 +4,17 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# Load shared domain & GitHub config (supports gitignored jenkinspilot.env.local override)
+# Load shared domain & GitHub config (supports gitignored aiopspilot.env.local override)
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
 DOMAIN_NAME="${DOMAIN_NAME:-example.com}"
 
-CLUSTER_NAME="jenkinspilot-local"
+CLUSTER_NAME="aiopspilot-local"
 JENKINS_CHART_VERSION="5.15.20"
 
-echo "=== JenkinsPilot Local Up (Kind - Profile 1: Core Jenkins + CasC) ==="
+echo "=== AIOpsPilot Local Up (Kind - Profile 1: Core Jenkins + CasC) ==="
 
 if ! docker info >/dev/null 2>&1; then
   echo "[ERROR] Docker is not running. Start Docker Desktop (capped at 6 GB RAM / 4 CPUs) and re-run."
@@ -71,11 +71,11 @@ helm upgrade --install jenkins-controller jenkins/jenkins \
   --version "$JENKINS_CHART_VERSION" \
   -f kubernetes/jenkins/base/values.yaml \
   -f kubernetes/jenkins/controllers/controller-main/values-local.yaml \
-  --set-file controller.JCasC.configScripts.jenkinspilot=kubernetes/jenkins/base/casc/jenkins.yaml \
+  --set-file controller.JCasC.configScripts.aiopspilot=kubernetes/jenkins/base/casc/jenkins.yaml \
   --wait --timeout 8m
 
 echo ""
-echo "=== JenkinsPilot Profile 1 is Ready ==="
+echo "=== AIOpsPilot Profile 1 is Ready ==="
 echo "Jenkins URL:     http://jenkins-local.${DOMAIN_NAME}"
 echo "Argo CD URL:     http://argocd-local.${DOMAIN_NAME}"
 echo "Grafana URL:     http://grafana-local.${DOMAIN_NAME}"

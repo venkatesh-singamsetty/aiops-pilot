@@ -14,7 +14,7 @@ Anyone cloning this repository to deploy in their own AWS account must update th
 
 | # | Item | Where to Update | Required? | Notes |
 | :---: | :--- | :--- | :---: | :--- |
-| 1 | **Domain, GitHub Owner/Repo, Region** | [`jenkinspilot.env`](../jenkinspilot.env) + `./scripts/apply-config.sh` | **Yes** | Syncs domain, GitHub org/repo, and AWS region across Terraform, Ingress, Argo CD, and Ansible. |
+| 1 | **Domain, GitHub Owner/Repo, Region** | [`aiopspilot.env`](../aiopspilot.env) + `./scripts/apply-config.sh` | **Yes** | Syncs domain, GitHub org/repo, and AWS region across Terraform, Ingress, Argo CD, and Ansible. |
 | 2 | **Route 53 Hosted Zone** | AWS Route 53 *(or set `create_route53_zone = true`)* | **Yes** | Reuses your existing public hosted zone for `<DOMAIN_NAME>` by default; set `create_route53_zone = true` to let Terraform create one. |
 | 3 | **AWS OIDC Role + S3 State Bucket** | Run `./scripts/bootstrap-oidc.sh` *(one-time)* | **Yes (for CI)** | Creates the remote Terraform state S3 bucket (`TF_STATE_BUCKET`) and keyless GitHub OIDC IAM role (`AWS_OIDC_ROLE_ARN`). Zero long-lived AWS keys! |
 | 4 | **GitHub Environments & Branch Protection** | Run `./scripts/setup-github-envs.sh` *(one-time)* | **Yes (for CI)** | Configures `dev` (any branch) and `prod` (`main`-only) environments plus `main` branch protection. |
@@ -35,7 +35,7 @@ Anyone cloning this repository to deploy in their own AWS account must update th
 ## 2. One-Time AWS & GitHub Bootstrap
 
 ### Step 2.1 — Customize Config
-Edit [`jenkinspilot.env`](../jenkinspilot.env) with your `DOMAIN_NAME`, `GITHUB_OWNER`, `GITHUB_REPO`, `ADMIN_EMAIL`, and `AWS_REGION`, then run:
+Edit [`aiopspilot.env`](../aiopspilot.env) with your `DOMAIN_NAME`, `GITHUB_OWNER`, `GITHUB_REPO`, `ADMIN_EMAIL`, and `AWS_REGION`, then run:
 ```bash
 ./scripts/apply-config.sh
 ```
@@ -113,7 +113,7 @@ All 5 services share **1 AWS Application Load Balancer** with a **free wildcard 
 
 Update your local kubeconfig to inspect the cluster:
 ```bash
-aws eks update-kubeconfig --region us-east-1 --name jenkinspilot-dev-eks   # or jenkinspilot-prod-eks
+aws eks update-kubeconfig --region us-east-1 --name aiopspilot-dev-eks   # or aiopspilot-prod-eks
 kubectl get pods -A
 kubectl get ingress -A
 ```

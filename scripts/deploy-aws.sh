@@ -6,7 +6,7 @@ ENV_NAME="${1:-dev}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR/terraform/environments/${ENV_NAME}"
 
-echo "=== JenkinsPilot AWS EKS Deployment (Gated: ${ENV_NAME}) ==="
+echo "=== AIOpsPilot AWS EKS Deployment (Gated: ${ENV_NAME}) ==="
 echo "Review docs/security_and_cost.md (~1.60 USD / 8h demo default estimate) before proceeding."
 read -r -p "Type 'DEPLOY-AWS' to run terraform init/plan/apply: " CONFIRM
 if [ "$CONFIRM" != "DEPLOY-AWS" ]; then

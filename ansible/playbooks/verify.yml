@@ -1,5 +1,5 @@
 ---
-- name: JenkinsPilot — Post-Deployment Platform Verification
+- name: AIOpsPilot — Post-Deployment Platform Verification
   hosts: localhost
   gather_facts: false
   roles:

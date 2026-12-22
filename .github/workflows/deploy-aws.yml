@@ -103,7 +103,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: jenkinspilot-${{ env.ENV_NAME }}-${{ github.run_id }}
+          role-session-name: aiopspilot-${{ env.ENV_NAME }}-${{ github.run_id }}
 
       - name: Setup Terraform
         if: steps.check_oidc.outputs.configured == 'true'
@@ -133,7 +133,7 @@ jobs:
           aws_region          = "${AWS_REGION}"
           domain_name         = "${DOMAIN_NAME}"
           create_route53_zone = false
-          backup_bucket_name  = "jenkinspilot-${ENV_NAME}-backups-${ACCOUNT_ID}"
+          backup_bucket_name  = "aiopspilot-${ENV_NAME}-backups-${ACCOUNT_ID}"
           budget_alert_email  = "${{ secrets.BUDGET_ALERT_EMAIL || 'devops@example.com' }}"
           allowed_api_cidrs   = [${CIDRS}]
           EOF
@@ -145,7 +145,7 @@ jobs:
           if [ -n "$TF_STATE_BUCKET" ]; then
             terraform init \
               -backend-config="bucket=${TF_STATE_BUCKET}" \
-              -backend-config="key=jenkinspilot/${ENV_NAME}/terraform.tfstate" \
+              -backend-config="key=aiopspilot/${ENV_NAME}/terraform.tfstate" \
               -backend-config="region=${AWS_REGION}"
           else
             terraform init -backend=false

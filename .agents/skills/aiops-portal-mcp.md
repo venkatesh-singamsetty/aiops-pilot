@@ -14,12 +14,12 @@ Develop, secure, and validate the **AIOpsPilot Portal** (`portal/`) — FastAPI 
 2. **Zero Secrets in Git**: `OPENAI_API_KEY` comes from `portal-openai-secret` (K8s Secret / GitHub Secret); Jenkins credentials come from `jenkins-admin-credentials`.
 3. **Bounded Agent Execution**: Keep `recursion_limit: 15`, triage-first rule for >3 failed builds, and `state_modifier=SYSTEM_PROMPT` (never duplicate `SystemMessage` per turn).
 4. **URL & XSS Safety**: URL-encode dynamic Jenkins path params (`urllib.parse.quote`) and HTML-escape Markdown output in `index.html`.
-5. **Multi-Arch & Local Parity**: Build locally with `docker build -t jenkinspilot-portal:local portal/ && kind load ...`; AWS EKS pulls multi-arch (`arm64`/`amd64`) from GHCR.
+5. **Multi-Arch & Local Parity**: Build locally with `docker build -t aiopspilot-portal:local portal/ && kind load ...`; AWS EKS pulls multi-arch (`arm64`/`amd64`) from GHCR.
 
 ## Validation
 ```bash
 python3 -m py_compile portal/app/*.py
-docker build -t jenkinspilot-portal:local portal/
+docker build -t aiopspilot-portal:local portal/
 curl -s -H "Host: aiops-local.<domain>" http://127.0.0.1/healthz
 curl -s -H "Host: aiops-local.<domain>" "http://127.0.0.1/api/overview?window=1h"
 ```

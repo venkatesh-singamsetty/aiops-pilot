@@ -1,4 +1,4 @@
-"""LangGraph + LangChain OpenAI ReAct Troubleshooting Agent for JenkinsPilot."""
+"""LangGraph + LangChain OpenAI ReAct Troubleshooting Agent for AIOpsPilot."""
 
 import json
 import os
@@ -12,7 +12,7 @@ from langgraph.prebuilt import create_react_agent
 
 from app import tools as ops
 
-SYSTEM_PROMPT = """You are the JenkinsPilot AI Ops Assistant — a Senior DevOps, Kubernetes, and Jenkins SRE.
+SYSTEM_PROMPT = """You are the AIOpsPilot AI Ops Assistant — a Senior DevOps, Kubernetes, and Jenkins SRE.
 You have live read-only MCP/platform tools connected to this cluster:
 - Jenkins controller API (list builds, read build console logs)
 - Kubernetes API (list pods, read pod logs across jenkins-system, argocd, observability)

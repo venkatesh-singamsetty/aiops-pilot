@@ -45,7 +45,7 @@ A complete study and interview revision guide mapping **every tool in AIOpsPilot
 | :--- | :--- | :--- |
 | **Configuration-as-Code (JCasC)** | Entire Jenkins controller configuration (security, clouds, credentials bindings, OTel, Org Scan) lives in one reusable YAML file — zero ClickOps. | [`kubernetes/jenkins/base/casc/jenkins.yaml`](../kubernetes/jenkins/base/casc/jenkins.yaml) |
 | **Zero Controller Executors** | Controller runs `numExecutors: 0`; every build spawns a fresh, ephemeral Kubernetes agent pod (`go`, `java`, `node`, `python`) that terminates immediately after the build. | [`kubernetes/jenkins/base/values.yaml`](../kubernetes/jenkins/base/values.yaml) |
-| **GitHub Topic Auto-Discovery** | GitHub Organization Folder automatically scans `GITHUB_OWNER` and builds only repositories tagged with topic `jenkinspilot`. | [`kubernetes/jenkins/base/casc/jenkins.yaml`](../kubernetes/jenkins/base/casc/jenkins.yaml) |
+| **GitHub Topic Auto-Discovery** | GitHub Organization Folder automatically scans `GITHUB_OWNER` and builds only repositories tagged with topic `aiopspilot`. | [`kubernetes/jenkins/base/casc/jenkins.yaml`](../kubernetes/jenkins/base/casc/jenkins.yaml) |
 | **Multi-Controller Overlays** | Base Helm values + CasC shared across environments, with thin controller overlays (`values-local.yaml`, `values-dev.yaml`, `values-prod.yaml`) pinning Jenkins `2.580.3-jdk21`. | [`kubernetes/jenkins/controllers/controller-main/`](../kubernetes/jenkins/controllers/controller-main/) |
 
 ---

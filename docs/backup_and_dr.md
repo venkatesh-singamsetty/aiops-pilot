@@ -23,5 +23,5 @@ export BACKUP_PASSPHRASE="ChangeMe-StrongPassphrase-12+"
 
 ## 3. Observed Live DR Drill Proof
 - Encrypted archive size: **38 KB** (`SHA256: OK`, `ok=13, failed=0`).
-- Simulated loss by deleting `/var/jenkins_home/jobs/jenkinspilot-samples/jobs/python-app/builds/`.
+- Simulated loss by deleting `/var/jenkins_home/jobs/aiopspilot-samples/jobs/python-app/builds/`.
 - `./scripts/restore.sh` restored archive cleanly (`ok=9, failed=0`, `/login HTTP 200`) and Jenkins API confirmed Build `#2` (`result: "SUCCESS"`, `duration: 9141`).

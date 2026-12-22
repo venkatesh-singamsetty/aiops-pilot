@@ -2,19 +2,19 @@
 set -euo pipefail
 
 # Syncs DOMAIN_NAME, GITHUB_OWNER, GITHUB_REPO, GITHUB_TOPIC, and ADMIN_EMAIL
-# from jenkinspilot.env (and optional gitignored jenkinspilot.env.local) into
+# from aiopspilot.env (and optional gitignored aiopspilot.env.local) into
 # all static Kubernetes, Argo CD, Ansible, and Terraform example config files.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 # shellcheck disable=SC1091
-source "$ROOT_DIR/jenkinspilot.env"
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+source "$ROOT_DIR/aiopspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
 
 ADMIN_EMAIL="${ADMIN_EMAIL:-devops@${DOMAIN_NAME}}"
 
-echo "=== Applying JenkinsPilot Configuration ==="
+echo "=== Applying AIOpsPilot Configuration ==="
 echo "  DOMAIN_NAME  = ${DOMAIN_NAME}"
 echo "  GITHUB_OWNER = ${GITHUB_OWNER}"
 echo "  GITHUB_REPO  = ${GITHUB_REPO}"

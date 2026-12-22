@@ -1,5 +1,5 @@
 ---
-- name: JenkinsPilot — Pre-Destroy Safety Checks
+- name: AIOpsPilot — Pre-Destroy Safety Checks
   hosts: localhost
   gather_facts: false
   roles:

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# JenkinsPilot — Keyless GitHub Actions OIDC Bootstrap (AWS IAM + GitHub Vars)
+# AIOpsPilot — Keyless GitHub Actions OIDC Bootstrap (AWS IAM + GitHub Vars)
 # ==============================================================================
 # Run ONCE when you are ready to enable AWS deployments from GitHub Actions.
 # Zero static AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY secrets are ever stored!
@@ -10,23 +10,23 @@ set -euo pipefail
 # What this script does:
 #   1. Reuses existing AWS IAM OIDC provider (token.actions.githubusercontent.com)
 #      or creates it if running in a fresh AWS account.
-#   2. Creates/updates IAM role 'jenkinspilot-github-actions-role' scoped ONLY to
+#   2. Creates/updates IAM role 'aiopspilot-github-actions-role' scoped ONLY to
 #      this GitHub repository (main branch + dev/prod GitHub Environments).
 #   3. Saves AWS_ROLE_ARN into GitHub Repository Variables via `gh variable set`.
 # ==============================================================================
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
 
-ROLE_NAME="jenkinspilot-github-actions-role"
+ROLE_NAME="aiopspilot-github-actions-role"
 OIDC_URL="https://token.actions.githubusercontent.com"
 AUDIENCE="sts.amazonaws.com"
 THUMBPRINTS=("6938fd4d98bab03faadb97b34396831e3780aea1" "1c5876bd52c07b75d732bed3138e21a6cbe3f2f1")
 
-echo "=== JenkinsPilot Keyless GitHub Actions OIDC Bootstrap ==="
+echo "=== AIOpsPilot Keyless GitHub Actions OIDC Bootstrap ==="
 
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 GITHUB_REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"

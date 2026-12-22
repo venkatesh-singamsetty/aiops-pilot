@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Audits common AWS resources that remain billable after an incomplete EKS teardown.
 REGION="${AWS_REGION:-us-east-1}"
-echo "=== JenkinsPilot AWS Cost & Orphan Resource Audit ($REGION) ==="
+echo "=== AIOpsPilot AWS Cost & Orphan Resource Audit ($REGION) ==="
 
 if ! command -v aws >/dev/null 2>&1; then
   echo "[ERROR] aws CLI not installed."

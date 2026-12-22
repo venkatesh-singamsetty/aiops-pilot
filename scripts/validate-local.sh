@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "=== JenkinsPilot Local Static & Security Validation ==="
+echo "=== AIOpsPilot Local Static & Security Validation ==="
 
 run_step() {
   local label="$1"

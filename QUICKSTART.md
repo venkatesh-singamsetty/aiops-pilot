@@ -1,12 +1,12 @@
 # ⚡ AIOpsPilot Quickstart
 
-Choose your target environment — both paths start from the exact same **1-file configuration** ([`jenkinspilot.env`](jenkinspilot.env)):
+Choose your target environment — both paths start from the exact same **1-file configuration** ([`aiopspilot.env`](aiopspilot.env)):
 
 ```bash
 git clone https://github.com/venkatesh-singamsetty/aiops-pilot.git
 cd aiops-pilot
 
-# 1. Edit your domain, GitHub org/repo, and email in jenkinspilot.env
+# 1. Edit your domain, GitHub org/repo, and email in aiopspilot.env
 # 2. Sync all Kubernetes, Argo CD, Ansible, and Terraform files automatically
 ./scripts/apply-config.sh
 ```

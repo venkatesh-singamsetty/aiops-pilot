@@ -4,14 +4,14 @@ All platform documentation is organized into **13 focused, zero-duplication guid
 
 | Guide | What It Covers |
 | :--- | :--- |
-| [**Local Deployment Guide**](local_deployment.md) | Reusable clone-and-run Kind setup, `jenkinspilot.env` checklist, `/etc/hosts`, Profiles 1–4, local passwords, teardown |
+| [**Local Deployment Guide**](local_deployment.md) | Reusable clone-and-run Kind setup, `aiopspilot.env` checklist, `/etc/hosts`, Profiles 1–4, local passwords, teardown |
 | [**AWS EKS Deployment Guide**](aws_deployment.md) | Reusable AWS Dev & Prod setup, OIDC + S3 state bootstrap, GitHub Secrets/Vars, GitHub Actions & CLI deploy, rollback, \$0 teardown |
 | [**Tool Concepts & Revision Guide**](concepts_and_tutorials.md) | Study & interview guide mapping every tool (K8s, EKS, Terraform, Argo CD, Jenkins, MELT, MCP/LangGraph, Ansible, OIDC) to exact repo files |
 | [**Architecture & ADRs**](architecture.md) | High-level & component design, local-to-AWS portability, tool ownership boundaries, and ADRs 001–005 |
 | [**Deployment & GitOps**](deployment_and_gitops.md) | Selective Kind profiles, Argo CD multi-source GitOps, Helm base + overlays, banking-grade explicit per-env version pins |
 | [**AI Ops Portal & MCP Playbook**](ai_ops_portal.md) | 5th platform URL (`aiops`), 16 read-only MCP/LangGraph tools, and full AI troubleshooting question playbook |
 | [**MELT Observability & Alerts**](observability.md) | Prometheus + 6 SRE alerts + Alertmanager → Slack, Grafana dashboard, Alloy → Loki logs, Jenkins OTel → Tempo traces |
-| [**Jenkins CasC & Pipelines**](jenkins_casc.md) | Single `casc/jenkins.yaml`, 12 pinned plugins, dynamic K8s agents, GitHub topic Org Scan (`jenkinspilot`), sample pipelines |
+| [**Jenkins CasC & Pipelines**](jenkins_casc.md) | Single `casc/jenkins.yaml`, 12 pinned plugins, dynamic K8s agents, GitHub topic Org Scan (`aiopspilot`), sample pipelines |
 | [**Terraform & AWS Infrastructure**](terraform_and_aws.md) | Bootstrap state, VPC, EKS `1.31` Graviton, Pod Identity, S3, Route 53 (`create_route53_zone` toggle), free ACM TLS, Budgets |
 | [**Stateless Backup & DR**](backup_and_dr.md) | Quiet-down build-history-only Ansible backups (`AES-256` + `SHA-256`), live DR restore proof, verify & pre-destroy |
 | [**Security & Cost Optimization**](security_and_cost.md) | Defense-in-depth checklist, IAM/RBAC/secrets, ~\$1.60/8h AWS cost matrix, safe teardown |

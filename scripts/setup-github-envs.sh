@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# JenkinsPilot — Configure GitHub Environments (dev / prod) & Variables
+# AIOpsPilot — Configure GitHub Environments (dev / prod) & Variables
 # ==============================================================================
 # Creates ZERO AWS resources. Configures only GitHub repository settings:
 #   - GitHub Environments: 'dev' and 'prod'
@@ -13,13 +13,13 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
 
 GITHUB_REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
 AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text 2>/dev/null || echo "000000000000")"
-TF_STATE_BUCKET="${TF_STATE_BUCKET:-jenkinspilot-tf-state-${AWS_ACCOUNT_ID}}"
+TF_STATE_BUCKET="${TF_STATE_BUCKET:-aiopspilot-tf-state-${AWS_ACCOUNT_ID}}"
 
 echo "=== Configuring GitHub Environments & Variables for ${GITHUB_REPO} (Zero AWS Resources) ==="
 
@@ -73,7 +73,7 @@ gh api --method PUT "repos/${GITHUB_REPO}/branches/main/protection" \
 EOF
 echo "  [branch] Configured branch protection on 'main' (PR + 4 CI checks + no force-push/delete)"
 
-# 2. Set Repository Variables (synced from jenkinspilot.env)
+# 2. Set Repository Variables (synced from aiopspilot.env)
 gh variable set DOMAIN_NAME --body "$DOMAIN_NAME" --repo "$GITHUB_REPO"
 gh variable set AWS_REGION --body "$AWS_REGION" --repo "$GITHUB_REPO"
 gh variable set TF_STATE_BUCKET --body "$TF_STATE_BUCKET" --repo "$GITHUB_REPO"

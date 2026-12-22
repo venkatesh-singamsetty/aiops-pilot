@@ -1,4 +1,4 @@
-# JenkinsPilot - Shared Base Helm Values (Chart: jenkins/jenkins pinned to 5.15.20)
+# AIOpsPilot - Shared Base Helm Values (Chart: jenkins/jenkins pinned to 5.15.20)
 # Combine with values-local.yaml (Kind) or values-aws.yaml (EKS).
 
 fullnameOverride: "jenkins-controller"

@@ -6,11 +6,11 @@ set -euo pipefail
 # 1 Shared HTTPS ALB Ingress for all 4 URLs, and Route 53 ALIAS A records.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Load shared domain & AWS config (supports gitignored jenkinspilot.env.local override)
+# Load shared domain & AWS config (supports gitignored aiopspilot.env.local override)
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
 
 ENV_NAME="${ENV_NAME:-dev}"
 HOST_SUFFIX=""
@@ -82,7 +82,7 @@ helm upgrade --install jenkins-controller jenkins/jenkins \
   --namespace jenkins-system --version 5.15.20 \
   -f "$ROOT_DIR/kubernetes/jenkins/base/values.yaml" \
   -f "$ROOT_DIR/kubernetes/jenkins/controllers/controller-main/values-${ENV_NAME}.yaml" \
-  --set-file controller.JCasC.configScripts.jenkinspilot="$ROOT_DIR/kubernetes/jenkins/base/casc/jenkins.yaml" \
+  --set-file controller.JCasC.configScripts.aiopspilot="$ROOT_DIR/kubernetes/jenkins/base/casc/jenkins.yaml" \
   --wait --timeout 8m
 
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \

@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  JenkinsPilot Windows Setup Script — installs & verifies all required local tools with pinned versions.
+  AIOpsPilot Windows Setup Script — installs & verifies all required local tools with pinned versions.
 .DESCRIPTION
   Uses winget (built into Windows 10/11) and Python venv.
   Recommended: Run PowerShell as Administrator if using -ConfigureHosts.
@@ -18,10 +18,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Auto-load DOMAIN_NAME from jenkinspilot.env (or jenkinspilot.env.local) if -Domain not passed
+# Auto-load DOMAIN_NAME from aiopspilot.env (or aiopspilot.env.local) if -Domain not passed
 if (-not $Domain) {
   $repoRoot = Split-Path -Parent $PSScriptRoot
-  foreach ($envFile in @("$repoRoot\jenkinspilot.env.local", "$repoRoot\jenkinspilot.env")) {
+  foreach ($envFile in @("$repoRoot\aiopspilot.env.local", "$repoRoot\aiopspilot.env")) {
     if (Test-Path $envFile) {
       $match = Select-String -Path $envFile -Pattern '^DOMAIN_NAME="?([^"\r\n]+)"?' | Select-Object -First 1
       if ($match) { $Domain = $match.Matches.Groups[1].Value; break }
@@ -43,7 +43,7 @@ $Tools = @(
   @{ Id = "Amazon.AWSCLI";           Name = "AWS CLI v2";     Cmd = "aws";       Version = "" }
 )
 
-Write-Host "=== JenkinsPilot Windows Tool Setup ===" -ForegroundColor Cyan
+Write-Host "=== AIOpsPilot Windows Tool Setup ===" -ForegroundColor Cyan
 
 if (-not $CheckOnly) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {

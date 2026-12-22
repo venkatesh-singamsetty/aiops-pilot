@@ -8,7 +8,7 @@
 
 ## 2. GitHub Topic Auto-Discovery Org Scan Job (Only Job Configured)
 `organizationFolder('github-org-scan')` in `casc/jenkins.yaml` scans `venkatesh-singamsetty` using `github-token` (injected via local K8s Secret `jenkins-github-credentials`, outside Git):
-- Filters repositories by GitHub topic **`jenkinspilot`** containing a `Jenkinsfile`.
+- Filters repositories by GitHub topic **`aiopspilot`** containing a `Jenkinsfile`.
 - Uses `buildStrategies { skipInitialBuildOnFirstBranchIndexing() }` so provisioning/initial scan discovers repos cleanly **without triggering automatic builds**.
 
 ## 3. Live-Validated Repositories on Dynamic K8s Agents

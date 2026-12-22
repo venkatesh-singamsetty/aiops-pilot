@@ -8,7 +8,7 @@
 
 ## Pre-Merge Checklist
 - [ ] `./scripts/validate-local.sh` passed (Gitleaks, Terraform `fmt`/`validate`, Checkov, Ansible)
-- [ ] No secrets or hardcoded domains added (`jenkinspilot.env` + `./scripts/apply-config.sh` used)
+- [ ] No secrets or hardcoded domains added (`aiopspilot.env` + `./scripts/apply-config.sh` used)
 - [ ] Explicit per-environment version pins updated where applicable
 - [ ] Documentation updated (`docs/` / `QUICKSTART.md`) without duplicating content
 - [ ] AWS cost impact reviewed (`docs/security_and_cost.md`)

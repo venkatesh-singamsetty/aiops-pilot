@@ -17,7 +17,7 @@ controller:
     - name: GITHUB_OWNER
       value: "venkatesh-singamsetty"
     - name: GITHUB_TOPIC
-      value: "jenkinspilot"
+      value: "aiopspilot"
     - name: OTEL_EXPORTER_OTLP_ENDPOINT
       value: "http://alloy.observability.svc.cluster.local:4317"
     - name: GITHUB_TOKEN

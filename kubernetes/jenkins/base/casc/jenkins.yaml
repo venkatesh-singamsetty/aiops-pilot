@@ -1,8 +1,8 @@
-# JenkinsPilot - Single Reusable Jenkins Configuration as Code (CasC)
+# AIOpsPilot - Single Reusable Jenkins Configuration as Code (CasC)
 # Identical across Local (Kind) and AWS (EKS). Environment differences are injected via env vars.
 
 jenkins:
-  systemMessage: "JenkinsPilot Platform — Managed via GitOps (Argo CD) + CasC (${ENVIRONMENT_NAME:-local})"
+  systemMessage: "AIOpsPilot Platform — Managed via GitOps (Argo CD) + CasC (${ENVIRONMENT_NAME:-local})"
   numExecutors: 0
   mode: EXCLUSIVE
   securityRealm:
@@ -116,11 +116,11 @@ unclassified:
 jobs:
   - script: |
       // GitHub Organization / Topic Auto-Discovery Scan Job (ONLY job needed)
-      // Automatically discovers repos with topic '${GITHUB_TOPIC:-jenkinspilot}' containing a Jenkinsfile.
+      // Automatically discovers repos with topic '${GITHUB_TOPIC:-aiopspilot}' containing a Jenkinsfile.
       // Does NOT trigger builds on initial scan (skipInitialBuildOnFirstBranchIndexing).
       organizationFolder('github-org-scan') {
-        displayName('GitHub Auto-Discovery (Topic: ${GITHUB_TOPIC:-jenkinspilot})')
-        description('Auto-discovers repos tagged with topic "${GITHUB_TOPIC:-jenkinspilot}" without triggering initial scan builds.')
+        displayName('GitHub Auto-Discovery (Topic: ${GITHUB_TOPIC:-aiopspilot})')
+        description('Auto-discovers repos tagged with topic "${GITHUB_TOPIC:-aiopspilot}" without triggering initial scan builds.')
         organizations {
           github {
             repoOwner('${GITHUB_OWNER:-venkatesh-singamsetty}')
@@ -128,7 +128,7 @@ jobs:
             traits {
               gitHubBranchDiscovery { strategyId(1) }
               gitHubPullRequestDiscovery { strategyId(1) }
-              gitHubTopicsFilter { topicList('${GITHUB_TOPIC:-jenkinspilot}') }
+              gitHubTopicsFilter { topicList('${GITHUB_TOPIC:-aiopspilot}') }
             }
           }
         }

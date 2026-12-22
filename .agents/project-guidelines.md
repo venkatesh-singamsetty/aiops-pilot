@@ -1,4 +1,4 @@
-# JenkinsPilot Project Guidelines
+# AIOpsPilot Project Guidelines
 
 > **Important Note**: The files under `.agents/` are reusable, tool-independent Markdown instructions and review checklists for human engineers and AI coding assistants. They are **not** an autonomous multi-agent runtime.
 

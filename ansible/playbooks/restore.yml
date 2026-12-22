@@ -1,5 +1,5 @@
 ---
-- name: JenkinsPilot — Clean-PVC Build-History Restore
+- name: AIOpsPilot — Clean-PVC Build-History Restore
   hosts: localhost
   gather_facts: false
   roles:

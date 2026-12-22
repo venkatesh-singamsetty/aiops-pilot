@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: jenkinspilot-controller-main-local
+  name: aiopspilot-controller-main-local
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -17,7 +17,7 @@ spec:
           - $values/kubernetes/jenkins/base/values.yaml
           - $values/kubernetes/jenkins/controllers/controller-main/values-local.yaml
         fileParameters:
-          - name: controller.JCasC.configScripts.jenkinspilot
+          - name: controller.JCasC.configScripts.aiopspilot
             path: $values/kubernetes/jenkins/base/casc/jenkins.yaml
     - repoURL: https://github.com/venkatesh-singamsetty/aiops-pilot.git
       targetRevision: develop

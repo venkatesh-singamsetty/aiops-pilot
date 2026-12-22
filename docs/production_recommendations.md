@@ -1,6 +1,6 @@
 # Enterprise Production Recommendations & Cost Trade-Offs
 
-To keep both `dev` and `prod` ultra-low-cost for learning and portfolio demos (**~\$1.60 / 8-hour AWS demo**), JenkinsPilot intentionally makes deliberate cost compromises while preserving clean multi-environment separation (distinct VPC CIDRs, EKS cluster names, Terraform state keys, and URLs).
+To keep both `dev` and `prod` ultra-low-cost for learning and portfolio demos (**~\$1.60 / 8-hour AWS demo**), AIOpsPilot intentionally makes deliberate cost compromises while preserving clean multi-environment separation (distinct VPC CIDRs, EKS cluster names, Terraform state keys, and URLs).
 
 This guide documents **every compromise made for learning** and the **exact configuration change** required for real enterprise production.
 
@@ -16,7 +16,7 @@ This guide documents **every compromise made for learning** and the **exact conf
 | **VPC Flow Logs & EKS Logs** | `enable_flow_logs = false`; EKS `["audit", "authenticator"]` (7-day retention) | `enable_flow_logs = true`; all 5 EKS log types (`api`, `audit`, `authenticator`, `controllerManager`, `scheduler`) with 90–365 day retention + KMS | `enable_flow_logs = true`, expand `enabled_cluster_log_types` & `retention_in_days` | +\$15–\$50/mo |
 | **S3 Encryption & Replication** | Free AWS-managed `AES256` (SSE-S3) + client-side OpenSSL AES-256; single region | Customer-Managed KMS keys (`aws:kms`) with audit trails + Cross-Region Replication (CRR) for backups | Add `aws_kms_key` + `aws_s3_bucket_replication_configuration` in `modules/s3-backup` | +\$2/mo + cross-region transfer |
 | **Secrets Management** | Local K8s Secrets created outside Git | **AWS Secrets Manager** + **External Secrets Operator (ESO)** with automated rotation | Deploy ESO + `ExternalSecret` CRDs via Argo CD | +\$0.40/secret/mo |
-| **Ingress & Perimeter** | 1 Shared ALB (`group.name: jenkinspilot`) + free ACM TLS | Add **AWS WAF** Web ACL (OWASP Managed Rules + rate limiting) + corporate SSO (OIDC/SAML) in Jenkins & Argo CD | Attach WAF ARN annotation on `aws-ingress.yaml` | +\$15–\$35/mo |
+| **Ingress & Perimeter** | 1 Shared ALB (`group.name: aiopspilot`) + free ACM TLS | Add **AWS WAF** Web ACL (OWASP Managed Rules + rate limiting) + corporate SSO (OIDC/SAML) in Jenkins & Argo CD | Attach WAF ARN annotation on `aws-ingress.yaml` | +\$15–\$35/mo |
 | **Observability Storage** | 3-day Prometheus retention, Alertmanager off, local single-binary Loki/Tempo | **14–30d Prometheus** + **Alertmanager** (PagerDuty/Slack) + **S3-backed Loki & Tempo** (distributed/scalable mode) | `alertmanager.enabled: true`, `retention: 14d`, S3 object store for Loki/Tempo | +\$10–\$30/mo |
 | **Jenkins Scaling** | Single controller (`controller-main`) | Multi-controller isolation by team (`controllers/controller-team-b/`) + Karpenter autoscaling for dynamic agent pods | Copy `controllers/controller-main/` + add Argo CD Application | Scales linearly per team |
 

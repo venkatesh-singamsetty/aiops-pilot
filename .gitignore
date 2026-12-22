@@ -30,7 +30,7 @@ terraform.rc
 .env
 .env.*
 !.env.example
-jenkinspilot.env.local
+aiopspilot.env.local
 secrets/
 **/secrets/*.yaml
 !**/secrets/*.yaml.example

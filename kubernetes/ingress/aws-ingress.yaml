@@ -1,4 +1,4 @@
-# AWS EKS Shared ALB Ingress (1 ALB for all 4 HTTPS URLs via group.name: jenkinspilot)
+# AWS EKS Shared ALB Ingress (1 ALB for all 4 HTTPS URLs via group.name: aiopspilot)
 # Apply via scripts/aws-bootstrap-k8s.sh (substitutes ${ACM_CERT_ARN}, ${HOST_SUFFIX}, ${DOMAIN_NAME})
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -6,7 +6,7 @@ metadata:
   name: jenkins-aws-ingress
   namespace: jenkins-system
   annotations:
-    alb.ingress.kubernetes.io/group.name: "jenkinspilot"
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
     alb.ingress.kubernetes.io/scheme: "internet-facing"
     alb.ingress.kubernetes.io/target-type: "ip"
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
@@ -33,7 +33,7 @@ metadata:
   name: argocd-aws-ingress
   namespace: argocd
   annotations:
-    alb.ingress.kubernetes.io/group.name: "jenkinspilot"
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
     alb.ingress.kubernetes.io/scheme: "internet-facing"
     alb.ingress.kubernetes.io/target-type: "ip"
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
@@ -60,7 +60,7 @@ metadata:
   name: grafana-aws-ingress
   namespace: observability
   annotations:
-    alb.ingress.kubernetes.io/group.name: "jenkinspilot"
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
     alb.ingress.kubernetes.io/scheme: "internet-facing"
     alb.ingress.kubernetes.io/target-type: "ip"
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
@@ -87,7 +87,7 @@ metadata:
   name: prometheus-aws-ingress
   namespace: observability
   annotations:
-    alb.ingress.kubernetes.io/group.name: "jenkinspilot"
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
     alb.ingress.kubernetes.io/scheme: "internet-facing"
     alb.ingress.kubernetes.io/target-type: "ip"
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
@@ -114,7 +114,7 @@ metadata:
   name: aiops-aws-ingress
   namespace: jenkins-system
   annotations:
-    alb.ingress.kubernetes.io/group.name: "jenkinspilot"
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
     alb.ingress.kubernetes.io/scheme: "internet-facing"
     alb.ingress.kubernetes.io/target-type: "ip"
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'

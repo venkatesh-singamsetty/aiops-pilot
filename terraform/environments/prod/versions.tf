@@ -14,7 +14,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "JenkinsPilot"
+      Project     = "AIOpsPilot"
       Environment = var.environment
       ManagedBy   = "Terraform"
     }

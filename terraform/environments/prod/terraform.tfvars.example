@@ -3,14 +3,14 @@
 # See docs/production_recommendations.md for exact knobs to enable for real enterprise production.
 aws_region          = "us-east-1"
 environment         = "prod"
-name_prefix         = "jenkinspilot-prod"
-cluster_name        = "jenkinspilot-prod-eks"
+name_prefix         = "aiopspilot-prod"
+cluster_name        = "aiopspilot-prod-eks"
 vpc_cidr            = "10.30.0.0/16"
 availability_zones  = ["us-east-1a", "us-east-1b"]
 enable_nat_gateway  = false
 enable_flow_logs    = false
 allowed_api_cidrs   = ["203.0.113.10/32"] # Replace with your public IP/32
-backup_bucket_name  = "jenkinspilot-prod-backups-replace-with-unique-id"
+backup_bucket_name  = "aiopspilot-prod-backups-replace-with-unique-id"
 budget_alert_email  = "you@example.com"
 monthly_budget_usd  = "10"
 node_instance_types = ["t4g.medium", "t4g.large"]

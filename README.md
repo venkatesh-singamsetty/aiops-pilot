@@ -37,7 +37,7 @@
   - Live platform health dashboard with configurable auto-refresh (`Off`–`5m`), build history time-window filtering (`15m`–`all`), pulsing outage banner, and 1-click **Triage Failed Builds with AI**.
   - Autonomous ReAct agent (`gpt-4o-mini`, `MemorySaver`, `recursion_limit: 15`) backed by **16 read-only MCP tools** spanning Jenkins, Kubernetes, Argo CD CRDs, Prometheus, Grafana, Loki, and Tempo — zero cluster mutation risk.
 - **🔄 Banking-Grade GitOps & Stateless Jenkins CI:**
-  - Single reusable Jenkins CasC definition (`0` controller executors, ephemeral Kubernetes agent pods for Go, Java, Node, and Python) with automatic GitHub topic-filtered Org Scan (`jenkinspilot`).
+  - Single reusable Jenkins CasC definition (`0` controller executors, ephemeral Kubernetes agent pods for Go, Java, Node, and Python) with automatic GitHub topic-filtered Org Scan (`aiopspilot`).
   - Explicit per-environment version pins across `local`, `dev`, and `prod` in Argo CD Applications (`dev` → `prod` promoted via PR to protected `main`).
 - **📊 Full MELT Observability & Slack Alerting:**
   - **Metrics**: `kube-prometheus-stack` scraping Jenkins `/prometheus/` + Kubernetes metrics + custom Grafana dashboard.
@@ -46,7 +46,7 @@
   - **Alerts**: 6 declarative SRE `PrometheusRule` alerts routed via Alertmanager directly to Slack `#alerts` using Kubernetes Secrets.
 - **🔐 Keyless OIDC Delivery, Stateless DR & Single-File Portability:**
   - Manual-only AWS deployments (`dev` from any branch, `prod` locked to `main`) with keyless GitHub OIDC, post-prod auto SemVer tagging (`v1.0.0+`), 1-click tag rollback, and Terraform force-unlock workflow.
-  - Ansible build-history-only backups (quiet-down → `builds/` + `nextBuildNumber` + encryption keys → AES-256 → SHA-256) and 1-file domain/org portability via [`jenkinspilot.env`](./jenkinspilot.env) + `./scripts/apply-config.sh`.
+  - Ansible build-history-only backups (quiet-down → `builds/` + `nextBuildNumber` + encryption keys → AES-256 → SHA-256) and 1-file domain/org portability via [`aiopspilot.env`](./aiopspilot.env) + `./scripts/apply-config.sh`.
 
 ---
 
@@ -57,7 +57,7 @@
 ![AIOpsPilot End-to-End Platform and AWS EKS Architecture](./docs/images/architecture/01_platform_overview.png)
 
 - **Single Shared Ingress / ALB + Free Wildcard TLS:** Route 53 + free wildcard ACM (`*.<domain>`) terminate HTTPS on 1 shared AWS ALB (or local Kind `ingress-nginx`), routing all 5 subdomains into isolated namespaces (`jenkins-system`, `argocd`, `observability`).
-- **100% Stateless CI & Ephemeral Agents:** Jenkins controller (`2.580.3-jdk21`) runs with `0` built-in executors, spawning dynamic Kubernetes build pods per job and discovering repositories automatically via GitHub topic `jenkinspilot`.
+- **100% Stateless CI & Ephemeral Agents:** Jenkins controller (`2.580.3-jdk21`) runs with `0` built-in executors, spawning dynamic Kubernetes build pods per job and discovering repositories automatically via GitHub topic `aiopspilot`.
 - **Least-Privilege Cloud Identity:** Terraform provisions VPC, EKS `1.31` Graviton (`t4g` Spot), **EKS Pod Identity** (ALB Controller, EBS CSI, S3 Backup), S3 `AES256` encrypted backup bucket, and a \$10 AWS Budget alert.
 
 ### 2. Agentic AI Ops & 16-Tool Read-Only MCP Architecture
@@ -122,14 +122,14 @@ aiops-pilot/
 
 | Guide | Covers |
 | :--- | :--- |
-| [**Local Deployment Guide**](docs/local_deployment.md) | Reusable clone-and-run Kind setup, `jenkinspilot.env` checklist, `/etc/hosts`, Profiles 1–4, passwords, teardown |
+| [**Local Deployment Guide**](docs/local_deployment.md) | Reusable clone-and-run Kind setup, `aiopspilot.env` checklist, `/etc/hosts`, Profiles 1–4, passwords, teardown |
 | [**AWS EKS Deployment Guide**](docs/aws_deployment.md) | Reusable AWS Dev & Prod setup, OIDC + S3 state bootstrap, GitHub Actions & CLI deploy, rollback, \$0 teardown |
 | [**Tool Concepts & Revision Guide**](docs/concepts_and_tutorials.md) | Study & interview guide mapping every tool (K8s, EKS, Terraform, Argo CD, Jenkins, MELT, MCP/LangGraph, Ansible, OIDC) to exact repo files |
 | [**Architecture & ADRs**](docs/architecture.md) | High-level & component design, local-to-AWS portability, tool ownership boundaries, ADRs 001–005 |
 | [**Deployment & GitOps**](docs/deployment_and_gitops.md) | Platform tool map, Helm base + overlays, banking-grade explicit per-env Argo CD pins, upgrade workflow |
 | [**AI Ops Portal & MCP Playbook**](docs/ai_ops_portal.md) | 5th platform URL (`aiops`), all 16 read-only MCP tools, and copy-paste AI troubleshooting prompts |
 | [**MELT Observability & Alerts**](docs/observability.md) | Prometheus + 6 SRE alerts + Alertmanager → Slack, Grafana dashboard, Alloy → Loki logs, OTel → Tempo traces |
-| [**Jenkins CasC & Pipelines**](docs/jenkins_casc.md) | Single `casc/jenkins.yaml`, 12 pinned plugins, dynamic K8s agents, GitHub topic Org Scan (`jenkinspilot`) |
+| [**Jenkins CasC & Pipelines**](docs/jenkins_casc.md) | Single `casc/jenkins.yaml`, 12 pinned plugins, dynamic K8s agents, GitHub topic Org Scan (`aiopspilot`) |
 | [**Terraform & AWS Infrastructure**](docs/terraform_and_aws.md) | Modular VPC, EKS `1.31` Graviton, Pod Identity, S3 backup, Route 53/ACM, AWS Budgets |
 | [**Stateless Backup & DR**](docs/backup_and_dr.md) | Quiet-down build-history-only Ansible backups (`AES-256` + `SHA-256`), restore procedure, pre-destroy checks |
 | [**Security & Cost Optimization**](docs/security_and_cost.md) | Defense-in-depth posture, IAM/RBAC/secrets, ~\$1.60/8h AWS cost breakdown, safe teardown audit |
