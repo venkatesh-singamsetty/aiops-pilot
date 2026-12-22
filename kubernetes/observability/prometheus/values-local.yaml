@@ -55,6 +55,7 @@ prometheus:
   prometheusSpec:
     retention: 24h
     scrapeInterval: 15s
+    enableRemoteWriteReceiver: true
     resources:
       requests:
         cpu: "100m"

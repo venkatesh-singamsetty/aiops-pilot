@@ -89,10 +89,15 @@ def api_overview(window: str = "1h"):
 
 
 @app.get("/api/logs/pod")
-def api_pod_logs(namespace: str, pod: str, tail: int = 120):
+def api_pod_logs(namespace: str, pod: str, tail: int = 120, container: str | None = None):
     return {
         "source": f"pod/{namespace}/{pod}",
-        "logs": ops.get_k8s_pod_logs(namespace=namespace, pod_name=pod, tail_lines=min(tail, 300)),
+        "logs": ops.get_k8s_pod_logs(
+            namespace=namespace,
+            pod_name=pod,
+            tail_lines=min(tail, 300),
+            container=container,
+        ),
     }
 
 
