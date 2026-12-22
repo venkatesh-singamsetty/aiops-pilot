@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AIOpsPilot — DevOps &amp; AIOps Platform</title>
-  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23A855F7'/%3E%3Cstop offset='100%25' stop-color='%23EC4899'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FEF08A'/%3E%3Cstop offset='50%25' stop-color='%23FACC15'/%3E%3Cstop offset='100%25' stop-color='%23F59E0B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231E1B4B'/%3E%3Cpolygon points='32,6 55,19 55,45 32,58 9,45 9,19' fill='none' stroke='url(%23b)' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M36 18 L39.2 28.8 L50 32 L39.2 35.2 L36 46 L32.8 35.2 L22 32 L32.8 28.8 Z' fill='url(%23g)'/%3E%3Cpath d='M21 17 L22.6 22.4 L28 24 L22.6 25.6 L21 31 L19.4 25.6 L14 24 L19.4 22.4 Z' fill='url(%23g)'/%3E%3Cpath d='M24 37 L25.2 40.8 L29 42 L25.2 43.2 L24 47 L22.8 43.2 L19 42 L22.8 40.8 Z' fill='url(%23g)'/%3E%3Ccircle cx='53' cy='53' r='8' fill='%231E1B4B'/%3E%3Ccircle cx='53' cy='53' r='5.5' fill='%2322C55E'/%3E%3C/svg%3E" />
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310B981'/%3E%3Cstop offset='100%25' stop-color='%2306B6D4'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FEF08A'/%3E%3Cstop offset='50%25' stop-color='%23FACC15'/%3E%3Cstop offset='100%25' stop-color='%23F59E0B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230F172A'/%3E%3Cpolygon points='32,6 55,19 55,45 32,58 9,45 9,19' fill='none' stroke='url(%23b)' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M36 18 L39.2 28.8 L50 32 L39.2 35.2 L36 46 L32.8 35.2 L22 32 L32.8 28.8 Z' fill='url(%23g)'/%3E%3Cpath d='M21 17 L22.6 22.4 L28 24 L22.6 25.6 L21 31 L19.4 25.6 L14 24 L19.4 22.4 Z' fill='url(%23g)'/%3E%3Cpath d='M24 37 L25.2 40.8 L29 42 L25.2 43.2 L24 47 L22.8 43.2 L19 42 L22.8 40.8 Z' fill='url(%23g)'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
@@ -393,7 +393,7 @@
         finopsEl.textContent = r.finops_label || "$0.00/hr";
         finopsEl.className = "badge " + (r.finops_mode === "aws-spot" ? "warn" : "up");
 
-        // Active alert banner + live tab favicon status dot (Green = healthy, Red = alert)
+        // Active alert banner + Traffic-Light Hex Border favicon (Emerald-Cyan = healthy, Red-Orange/Crimson = alert)
         activeAlerts = data.alerts || [];
         const banner = document.getElementById("alertBanner");
         if (activeAlerts.length > 0) {
@@ -404,8 +404,11 @@
         }
         const fav = document.getElementById("favicon");
         if (fav) {
-          const dotColor = activeAlerts.length > 0 ? "%23EF4444" : "%2322C55E";
-          fav.href = fav.href.replace(/%23(22C55E|EF4444)/, dotColor);
+          const isAlert = activeAlerts.length > 0;
+          const [bg, c1, c2] = isAlert ? ["#450A0A", "#EF4444", "#F97316"] : ["#0F172A", "#10B981", "#06B6D4"];
+          fav.href = "data:image/svg+xml," + encodeURIComponent(
+            `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='${c1}'/><stop offset='100%' stop-color='${c2}'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#FEF08A'/><stop offset='50%' stop-color='#FACC15'/><stop offset='100%' stop-color='#F59E0B'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='${bg}'/><polygon points='32,6 55,19 55,45 32,58 9,45 9,19' fill='none' stroke='url(#b)' stroke-width='5' stroke-linejoin='round'/><path d='M36 18 L39.2 28.8 L50 32 L39.2 35.2 L36 46 L32.8 35.2 L22 32 L32.8 28.8 Z' fill='url(#g)'/><path d='M21 17 L22.6 22.4 L28 24 L22.6 25.6 L21 31 L19.4 25.6 L14 24 L19.4 22.4 Z' fill='url(#g)'/><path d='M24 37 L25.2 40.8 L29 42 L25.2 43.2 L24 47 L22.8 43.2 L19 42 L22.8 40.8 Z' fill='url(#g)'/></svg>`
+          );
         }
 
         // Services grid (highlights DOWN/DEGRADED cards in pulsing red)
