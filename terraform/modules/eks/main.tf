@@ -118,7 +118,9 @@ resource "aws_eks_node_group" "primary" {
   cluster_name    = aws_eks_cluster.this.name
   node_group_name = "${var.name_prefix}-primary"
   node_role_arn   = var.node_role_arn
-  subnet_ids      = var.subnet_ids
+  # Pin small Spot demo node groups (<=2 nodes) to 1 AZ so EBS gp3 PVCs never strand
+  # across AZs when Spot replaces a node; ON_DEMAND or >=3 nodes span all AZs.
+  subnet_ids = (var.node_capacity_type == "SPOT" && var.node_desired_size <= 2) ? [var.subnet_ids[0]] : var.subnet_ids
 
   ami_type       = var.node_ami_type
   capacity_type  = var.node_capacity_type
