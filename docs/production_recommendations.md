@@ -19,6 +19,7 @@ This guide documents **every compromise made for learning** and the **exact conf
 | **Ingress & Perimeter** | 1 Shared ALB (`group.name: aiopspilot`) + free ACM TLS | Add **AWS WAF** Web ACL (OWASP Managed Rules + rate limiting) + corporate SSO (OIDC/SAML) in Jenkins & Argo CD | Attach WAF ARN annotation on `aws-ingress.yaml` | +\$15–\$35/mo |
 | **Observability Storage** | 3-day Prometheus retention, Alertmanager off, local single-binary Loki/Tempo | **14–30d Prometheus** + **Alertmanager** (PagerDuty/Slack) + **S3-backed Loki & Tempo** (distributed/scalable mode) | `alertmanager.enabled: true`, `retention: 14d`, S3 object store for Loki/Tempo | +\$10–\$30/mo |
 | **Jenkins Scaling** | Single controller (`controller-main`) | Multi-controller isolation by team (`controllers/controller-team-b/`) + Karpenter autoscaling for dynamic agent pods | Copy `controllers/controller-main/` + add Argo CD Application | Scales linearly per team |
+| **Container Registry & Rollback** | Portal defaults to `:latest` on AWS bootstrap (though `build-portal.yml` also pushes immutable `sha-<commit>` & SemVer tags) | Pin immutable digest/SemVer tags (`:1.0.2` or `@sha256:...`) per environment in GitOps, keep last **5–10** tagged builds + all SemVer releases in GHCR/ECR for instant rollback, and sign images with Cosign | Set `PORTAL_IMAGE=ghcr.io/<org>/aiops-pilot-portal:<semver-or-sha>` (or pin in `kubernetes/portal/deployment.yaml`) | +\$0/mo (GHCR) / ~\$1/mo (ECR) |
 
 ---
 
