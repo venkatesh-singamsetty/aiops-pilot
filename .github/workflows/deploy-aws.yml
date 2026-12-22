@@ -105,11 +105,25 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: aiopspilot-${{ env.ENV_NAME }}-${{ github.run_id }}
 
+      - name: Cache Terraform Provider Plugins
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: actions/cache@v6
+        with:
+          path: /tmp/tf-plugin-cache
+          key: tf-plugins-${{ runner.os }}-${{ hashFiles('terraform/stack/.terraform.lock.hcl') }}
+          restore-keys: |
+            tf-plugins-${{ runner.os }}-
+
       - name: Setup Terraform
         if: steps.check_oidc.outputs.configured == 'true'
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.14.3"
+      - name: Enable Terraform Plugin Cache
+        if: steps.check_oidc.outputs.configured == 'true'
+        run: |
+          mkdir -p /tmp/tf-plugin-cache
+          echo "TF_PLUGIN_CACHE_DIR=/tmp/tf-plugin-cache" >> "$GITHUB_ENV"
 
       - name: Install kubectl & Helm
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION != 'plan'
