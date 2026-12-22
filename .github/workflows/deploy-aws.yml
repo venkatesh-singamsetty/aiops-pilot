@@ -34,6 +34,11 @@ on:
         required: false
         default: true
         type: boolean
+      portal_image_tag:
+        description: "GHCR portal image tag (default: latest; pin immutable sha-<short> or SemVer e.g. 1.0.2 for rollback)"
+        required: false
+        default: "latest"
+        type: string
 
 concurrency:
   group: aws-eks-${{ github.event.inputs.environment || 'dev' }}
@@ -182,6 +187,7 @@ jobs:
         env:
           PLATFORM_ADMIN_USER: ${{ vars.PLATFORM_ADMIN_USER || 'admin' }}
           DEMO_USER: ${{ vars.DEMO_USER || 'demo' }}
+          PORTAL_IMAGE: ghcr.io/${{ github.repository_owner }}/aiops-pilot-portal:${{ github.event.inputs.portal_image_tag || 'latest' }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
