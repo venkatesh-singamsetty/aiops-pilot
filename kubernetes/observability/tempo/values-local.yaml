@@ -11,13 +11,18 @@ tempo:
           endpoint: "0.0.0.0:4317"
         http:
           endpoint: "0.0.0.0:4318"
+  querier:
+    max_concurrent_queries: 4
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: "800MiB"
   resources:
     requests:
       cpu: "50m"
       memory: "128Mi"
     limits:
       cpu: "500m"
-      memory: "768Mi"
+      memory: "1Gi"
 
 # Custom Tempo config adding the 'local-blocks' processor required by Grafana Traces Drilldown
 config: |
