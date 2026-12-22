@@ -16,8 +16,8 @@ tempo:
       cpu: "50m"
       memory: "128Mi"
     limits:
-      cpu: "300m"
-      memory: "384Mi"
+      cpu: "500m"
+      memory: "768Mi"
 
 # Custom Tempo config adding the 'local-blocks' processor required by Grafana Traces Drilldown
 config: |
