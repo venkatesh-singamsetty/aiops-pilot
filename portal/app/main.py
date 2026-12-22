@@ -17,7 +17,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 PLATFORM_CATALOG = [
-    {"tool": "Jenkins LTS", "version": "2.580.3-jdk21 (chart 5.15.20)", "role": "Stateless CI/CD controller (CasC, 12 pinned plugins, 4 dynamic K8s agents, GitHub topic Org Scan)"},
+    {"tool": "Jenkins LTS", "version": "2.580.3-jdk21-r1 (chart 5.15.20)", "role": "Stateless CI/CD controller (CasC, 23 pre-baked plugins, 4 dynamic K8s agents, GitHub topic Org Scan)"},
     {"tool": "Argo CD", "version": "chart 10.20.12", "role": "GitOps continuous reconciliation with explicit per-env pins (local/dev/prod)"},
     {"tool": "Prometheus", "version": "kube-prometheus-stack 96.9.1", "role": "Metrics scraping (Jenkins /prometheus/, kube-state-metrics, Node Exporter)"},
     {"tool": "Grafana", "version": "kube-prometheus-stack 96.9.1", "role": "Unified MELT dashboards, Explore & Drilldown UI"},
