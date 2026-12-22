@@ -4,17 +4,26 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# Load shared domain & GitHub config (supports gitignored jenkinspilot.env.local override)
+# Load shared defaults + single local .env override (gitignored)
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
+if [ -f "$ROOT_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/.env"
+  set +a
+fi
 DOMAIN_NAME="${DOMAIN_NAME:-example.com}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-devops@${DOMAIN_NAME}}"
+GITHUB_OWNER="${GITHUB_OWNER:-venkatesh-singamsetty}"
+GITHUB_TOPIC="${GITHUB_TOPIC:-aiopspilot}"
 
-CLUSTER_NAME="jenkinspilot-local"
+CLUSTER_NAME="aiopspilot-local"
 JENKINS_CHART_VERSION="5.15.20"
 
-echo "=== JenkinsPilot Local Up (Kind - Profile 1: Core Jenkins + CasC) ==="
+echo "=== AIOpsPilot Local Up (Kind - Profile 1: Core Jenkins + CasC) ==="
 
 if ! docker info >/dev/null 2>&1; then
   echo "[ERROR] Docker is not running. Start Docker Desktop (capped at 6 GB RAM / 4 CPUs) and re-run."
@@ -41,7 +50,8 @@ if ! kubectl get ns ingress-nginx >/dev/null 2>&1; then
   kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.1/deploy/static/provider/kind/deploy.yaml
 fi
 kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=120s
-kubectl apply -f kubernetes/ingress/local-ingress.yaml
+sed -E "s#(host:[[:space:]]*(jenkins|argocd|grafana|prometheus|aiops)-local\.)[^[:space:]]+#\1${DOMAIN_NAME}#g" \
+  kubernetes/ingress/local-ingress.yaml | kubectl apply -f -
 
 # Create local Jenkins admin secret outside Git if it does not exist
 if ! kubectl -n jenkins-system get secret jenkins-admin-credentials >/dev/null 2>&1; then
@@ -54,10 +64,10 @@ fi
 
 # Create optional GitHub token Secret outside Git for scanning private/public repos by topic
 if ! kubectl -n jenkins-system get secret jenkins-github-credentials >/dev/null 2>&1; then
-  GH_TOK="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
+  GH_TOK="${GITHUB_TOKEN:-${GH_PAT:-$(gh auth token 2>/dev/null || true)}}"
   if [ -n "$GH_TOK" ]; then
     kubectl -n jenkins-system create secret generic jenkins-github-credentials --from-literal=token="$GH_TOK"
-    echo "Created local Secret 'jenkins-github-credentials' from GitHub CLI/env (outside Git)."
+    echo "Created local Secret 'jenkins-github-credentials' from .env/GitHub CLI (outside Git)."
   fi
 fi
 
@@ -66,16 +76,24 @@ helm repo add jenkins https://charts.jenkins.io >/dev/null 2>&1 || true
 helm repo update jenkins >/dev/null
 
 echo "Deploying Jenkins Controller (chart ${JENKINS_CHART_VERSION}) with reusable CasC..."
+TMP_VALUES="$(mktemp)"
+trap 'rm -f "$TMP_VALUES"' EXIT
+sed -e "/name: JENKINS_EXTERNAL_URL/{n;s|value: \"[^\"]*\"|value: \"http://jenkins-local.${DOMAIN_NAME}/\"|;}" \
+    -e "/name: ADMIN_EMAIL/{n;s|value: \"[^\"]*\"|value: \"${ADMIN_EMAIL}\"|;}" \
+    -e "/name: GITHUB_OWNER/{n;s|value: \"[^\"]*\"|value: \"${GITHUB_OWNER}\"|;}" \
+    -e "/name: GITHUB_TOPIC/{n;s|value: \"[^\"]*\"|value: \"${GITHUB_TOPIC}\"|;}" \
+    kubernetes/jenkins/controllers/controller-main/values-local.yaml > "$TMP_VALUES"
+
 helm upgrade --install jenkins-controller jenkins/jenkins \
   --namespace jenkins-system \
   --version "$JENKINS_CHART_VERSION" \
   -f kubernetes/jenkins/base/values.yaml \
-  -f kubernetes/jenkins/controllers/controller-main/values-local.yaml \
-  --set-file controller.JCasC.configScripts.jenkinspilot=kubernetes/jenkins/base/casc/jenkins.yaml \
+  -f "$TMP_VALUES" \
+  --set-file controller.JCasC.configScripts.aiopspilot=kubernetes/jenkins/base/casc/jenkins.yaml \
   --wait --timeout 8m
 
 echo ""
-echo "=== JenkinsPilot Profile 1 is Ready ==="
+echo "=== AIOpsPilot Profile 1 is Ready ==="
 echo "Jenkins URL:     http://jenkins-local.${DOMAIN_NAME}"
 echo "Argo CD URL:     http://argocd-local.${DOMAIN_NAME}"
 echo "Grafana URL:     http://grafana-local.${DOMAIN_NAME}"

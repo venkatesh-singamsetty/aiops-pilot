@@ -6,18 +6,27 @@ set -euo pipefail
 # 1 Shared HTTPS ALB Ingress for all 4 URLs, and Route 53 ALIAS A records.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Load shared domain & AWS config (supports gitignored jenkinspilot.env.local override)
+# Load shared defaults + single local .env override (gitignored)
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
+if [ -f "$ROOT_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/.env"
+  set +a
+fi
 
 ENV_NAME="${ENV_NAME:-dev}"
 HOST_SUFFIX=""
 [ "$ENV_NAME" != "prod" ] && HOST_SUFFIX="-${ENV_NAME}"
-TF_DIR="$ROOT_DIR/terraform/environments/${ENV_NAME}"
+TF_DIR="$ROOT_DIR/terraform/stack"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 DOMAIN_NAME="${DOMAIN_NAME:-example.com}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-devops@${DOMAIN_NAME}}"
+GITHUB_OWNER="${GITHUB_OWNER:-venkatesh-singamsetty}"
+GITHUB_TOPIC="${GITHUB_TOPIC:-aiopspilot}"
 ENABLE_LOGS_TRACES="${ENABLE_LOGS_TRACES:-true}"
 
 CLUSTER_NAME="$(cd "$TF_DIR" && terraform output -raw eks_cluster_name)"
@@ -42,7 +51,7 @@ if ! kubectl -n jenkins-system get secret jenkins-admin-credentials >/dev/null 2
 fi
 
 if ! kubectl -n jenkins-system get secret jenkins-github-credentials >/dev/null 2>&1; then
-  GH_TOK="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
+  GH_TOK="${GITHUB_TOKEN:-${GH_PAT:-$(gh auth token 2>/dev/null || true)}}"
   if [ -n "$GH_TOK" ]; then
     kubectl -n jenkins-system create secret generic jenkins-github-credentials --from-literal=token="$GH_TOK"
   fi
@@ -78,11 +87,19 @@ helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-contro
 helm upgrade --install argocd argo/argo-cd --namespace argocd --version 10.20.12 \
   --set configs.params."server\.insecure"=true --wait --timeout 5m
 
+TMP_JENKINS_VALUES="$(mktemp)"
+trap 'rm -f "$TMP_JENKINS_VALUES"' EXIT
+sed -e "/name: JENKINS_EXTERNAL_URL/{n;s|value: \"[^\"]*\"|value: \"https://jenkins${HOST_SUFFIX}.${DOMAIN_NAME}/\"|;}" \
+    -e "/name: ADMIN_EMAIL/{n;s|value: \"[^\"]*\"|value: \"${ADMIN_EMAIL}\"|;}" \
+    -e "/name: GITHUB_OWNER/{n;s|value: \"[^\"]*\"|value: \"${GITHUB_OWNER}\"|;}" \
+    -e "/name: GITHUB_TOPIC/{n;s|value: \"[^\"]*\"|value: \"${GITHUB_TOPIC}\"|;}" \
+    "$ROOT_DIR/kubernetes/jenkins/controllers/controller-main/values-${ENV_NAME}.yaml" > "$TMP_JENKINS_VALUES"
+
 helm upgrade --install jenkins-controller jenkins/jenkins \
   --namespace jenkins-system --version 5.15.20 \
   -f "$ROOT_DIR/kubernetes/jenkins/base/values.yaml" \
-  -f "$ROOT_DIR/kubernetes/jenkins/controllers/controller-main/values-${ENV_NAME}.yaml" \
-  --set-file controller.JCasC.configScripts.jenkinspilot="$ROOT_DIR/kubernetes/jenkins/base/casc/jenkins.yaml" \
+  -f "$TMP_JENKINS_VALUES" \
+  --set-file controller.JCasC.configScripts.aiopspilot="$ROOT_DIR/kubernetes/jenkins/base/casc/jenkins.yaml" \
   --wait --timeout 8m
 
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
@@ -115,7 +132,7 @@ sed -e "s|image: aiops-pilot-portal:local|image: ${PORTAL_IMAGE}|g" \
     -e "s|value: \"local-kind\"|value: \"aws-${ENV_NAME}\"|g" \
     -e "s|value: \"-local\"|value: \"${HOST_SUFFIX}\"|g" \
     -e "s|value: \"http\"|value: \"https\"|g" \
-    -e "s|value: \"venkateshsingamsetty.com\"|value: \"${DOMAIN_NAME}\"|g" \
+    -e "/name: DOMAIN_NAME/{n;s|value: \"[^\"]*\"|value: \"${DOMAIN_NAME}\"|;}" \
     "$ROOT_DIR/kubernetes/portal/deployment.yaml" | kubectl apply -f -
 
 # Apply Shared HTTPS ALB Ingress for all 5 URLs (dev -> *-dev.<domain>, prod -> *.<domain>)

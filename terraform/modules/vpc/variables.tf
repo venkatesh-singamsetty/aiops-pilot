@@ -1,5 +1,5 @@
 variable "name_prefix" {
-  description = "Resource name prefix (e.g., jenkinspilot-demo)."
+  description = "Resource name prefix (e.g., aiopspilot-demo)."
   type        = string
 }
 

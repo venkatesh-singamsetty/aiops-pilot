@@ -4,7 +4,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: jenkinspilot-prometheus-prod
+  name: aiopspilot-prometheus-prod
   namespace: argocd
 spec:
   project: default
@@ -30,7 +30,7 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: jenkinspilot-loki-prod
+  name: aiopspilot-loki-prod
   namespace: argocd
 spec:
   project: default
@@ -57,7 +57,7 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: jenkinspilot-tempo-prod
+  name: aiopspilot-tempo-prod
   namespace: argocd
 spec:
   project: default
@@ -84,7 +84,7 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: jenkinspilot-alloy-prod
+  name: aiopspilot-alloy-prod
   namespace: argocd
 spec:
   project: default

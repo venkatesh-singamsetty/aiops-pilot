@@ -1,1 +1,1 @@
-# JenkinsPilot AI Ops Portal package
+# AIOpsPilot AI Ops Portal package

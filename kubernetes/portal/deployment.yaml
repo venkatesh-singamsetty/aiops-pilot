@@ -1,4 +1,4 @@
-# JenkinsPilot AI Ops Portal (FastAPI + LangGraph + OpenAI + MCP)
+# AIOpsPilot AI Ops Portal (FastAPI + LangGraph + OpenAI + MCP)
 # Runs lightweight (100m/256Mi) in jenkins-system; shares 5th URL on Nginx Ingress (local) / Shared ALB (AWS)
 apiVersion: apps/v1
 kind: Deployment
@@ -35,7 +35,7 @@ spec:
             - name: ENVIRONMENT_NAME
               value: "local-kind"
             - name: DOMAIN_NAME
-              value: "venkateshsingamsetty.com"
+              value: "example.com"
             - name: HOST_SUFFIX
               value: "-local"
             - name: URL_SCHEME

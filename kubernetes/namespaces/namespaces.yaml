@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   name: jenkins-system
   labels:
-    app.kubernetes.io/part-of: jenkinspilot
+    app.kubernetes.io/part-of: aiopspilot
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/warn: restricted
 ---
@@ -12,7 +12,7 @@ kind: Namespace
 metadata:
   name: argocd
   labels:
-    app.kubernetes.io/part-of: jenkinspilot
+    app.kubernetes.io/part-of: aiopspilot
     pod-security.kubernetes.io/enforce: baseline
 ---
 apiVersion: v1
@@ -20,6 +20,6 @@ kind: Namespace
 metadata:
   name: observability
   labels:
-    app.kubernetes.io/part-of: jenkinspilot
+    app.kubernetes.io/part-of: aiopspilot
     # privileged required by node-exporter (/proc, /sys, hostNetwork) and Alloy (/var/log/pods)
     pod-security.kubernetes.io/enforce: privileged

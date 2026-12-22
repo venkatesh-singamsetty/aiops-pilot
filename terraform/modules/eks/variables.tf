@@ -9,9 +9,9 @@ variable "cluster_name" {
 }
 
 variable "kubernetes_version" {
-  description = "Pinned EKS Kubernetes version (standard support)."
+  description = "Pinned EKS Kubernetes version (standard support; leaves 1.37 available for upgrade testing)."
   type        = string
-  default     = "1.31"
+  default     = "1.36"
 }
 
 variable "vpc_id" {

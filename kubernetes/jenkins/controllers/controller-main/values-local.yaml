@@ -1,5 +1,5 @@
 # Local Kind Overlay (16 GB Apple Silicon Mac)
-# Domain & GitHub owner are synced from jenkinspilot.env via ./scripts/apply-config.sh
+# Domain & GitHub owner are synced from aiopspilot.env via ./scripts/apply-config.sh
 
 controller:
   tag: "2.580.3-jdk21" # Explicit per-env Jenkins LTS pin (promote dev -> prod via PR)
@@ -10,13 +10,13 @@ controller:
     - name: ENVIRONMENT_NAME
       value: "local-kind"
     - name: JENKINS_EXTERNAL_URL
-      value: "http://jenkins-local.venkateshsingamsetty.com/"
+      value: "http://jenkins-local.example.com/"
     - name: ADMIN_EMAIL
-      value: "devops@venkateshsingamsetty.com"
+      value: "devops@example.com"
     - name: GITHUB_OWNER
       value: "venkatesh-singamsetty"
     - name: GITHUB_TOPIC
-      value: "jenkinspilot"
+      value: "aiopspilot"
     - name: OTEL_EXPORTER_OTLP_ENDPOINT
       value: "http://alloy.observability.svc.cluster.local:4317"
     - name: GITHUB_TOKEN

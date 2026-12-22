@@ -2,7 +2,7 @@
 
 > Project guidance file (not an autonomous runtime).
 
-- **Purpose**: Maintain architectural consistency, local-to-AWS portability, clear tool ownership boundaries, and cost/security alignment across JenkinsPilot.
+- **Purpose**: Maintain architectural consistency, local-to-AWS portability, clear tool ownership boundaries, and cost/security alignment across AIOpsPilot.
 - **Scope**: High-level design, component interactions, multi-controller extensibility, networking/storage trade-offs, and Architecture Decision Records (ADRs).
 - **Inputs**: Project requirements, hardware constraints (16 GB Apple Silicon Mac / Kind), AWS cost targets (~\$3–\$7 / 8h demo), and proposed design changes.
 - **Expected Outputs**: Architecture diagrams (Mermaid), ownership matrices, trade-off comparisons, and ADRs in `docs/decisions/`.

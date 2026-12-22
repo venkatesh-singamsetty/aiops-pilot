@@ -50,6 +50,7 @@ resource "aws_eks_cluster" "this" {
   # checkov:skip=CKV_AWS_39:Public API endpoint is restricted to operator CIDR via allowed_api_cidrs for remote kubectl access without a bastion host
   # checkov:skip=CKV_AWS_38:allowed_api_cidrs is enforced by Terraform validation block to reject 0.0.0.0/0
   # checkov:skip=CKV_AWS_37:Security audit and authenticator logs enabled; verbose api/controllerManager/scheduler omitted in demo to cut CloudWatch cost ~70%
+  # checkov:skip=CKV_AWS_339:EKS 1.36 is active AWS Standard Support (verified via aws eks describe-cluster-versions); Checkov static version list lags AWS
   name     = var.cluster_name
   version  = var.kubernetes_version
   role_arn = var.cluster_role_arn

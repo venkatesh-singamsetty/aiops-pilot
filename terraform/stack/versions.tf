@@ -1,5 +1,8 @@
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.10.0"
+
+  # Configured dynamically via -backend-config=environments/<env>.backend.hcl (or CI flags)
+  backend "s3" {}
 
   required_providers {
     aws = {
@@ -14,7 +17,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "JenkinsPilot"
+      Project     = "AIOpsPilot"
       Environment = var.environment
       ManagedBy   = "Terraform"
     }

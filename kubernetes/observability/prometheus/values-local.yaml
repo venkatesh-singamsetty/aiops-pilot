@@ -1,6 +1,6 @@
 # Lightweight kube-prometheus-stack values for Local Kind (16 GB Mac)
 # Profile 2: Prometheus + Grafana + Node Exporter + kube-state-metrics + Jenkins metrics
-# Access Grafana: http://grafana.venkateshsingamsetty.com:3000 (or http://localhost:3000)
+# Access Grafana: http://grafana-local.<DOMAIN_NAME> (or http://localhost:3000)
 
 alertmanager:
   enabled: true # Lightweight (~50Mi); routes AIOpsPilot platform alerts to Slack #alerts

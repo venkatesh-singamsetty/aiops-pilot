@@ -3,7 +3,7 @@
 > Project guidance file (not an autonomous runtime).
 
 - **Purpose**: Design, implement, and validate modular, secure, cost-optimized Terraform infrastructure for AWS EKS and supporting services.
-- **Scope**: `terraform/bootstrap/`, `terraform/modules/` (`vpc`, `eks`, `iam`, `s3-backup`, `budgets`), and `terraform/environments/aws/`.
+- **Scope**: `terraform/bootstrap/`, `terraform/modules/` (`vpc`, `eks`, `iam`, `s3-backup`, `budgets`), `terraform/stack/`, and `terraform/environments/`.
 - **Inputs**: AWS architecture specs, VPC/NAT cost trade-offs, IAM least-privilege requirements, and EKS add-on versions.
 - **Expected Outputs**: Validated Terraform modules, environment compositions, variable examples, and outputs needed by Argo CD/Ansible.
 - **Rules**:

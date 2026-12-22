@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  JenkinsPilot Windows Setup Script — installs & verifies all required local tools with pinned versions.
+  AIOpsPilot Windows Setup Script — installs & verifies all required local tools with pinned versions.
 .DESCRIPTION
   Uses winget (built into Windows 10/11) and Python venv.
   Recommended: Run PowerShell as Administrator if using -ConfigureHosts.
@@ -18,10 +18,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Auto-load DOMAIN_NAME from jenkinspilot.env (or jenkinspilot.env.local) if -Domain not passed
+# Auto-load DOMAIN_NAME from .env (or aiopspilot.env) if -Domain not passed
 if (-not $Domain) {
   $repoRoot = Split-Path -Parent $PSScriptRoot
-  foreach ($envFile in @("$repoRoot\jenkinspilot.env.local", "$repoRoot\jenkinspilot.env")) {
+  foreach ($envFile in @("$repoRoot\.env", "$repoRoot\aiopspilot.env.local", "$repoRoot\aiopspilot.env")) {
     if (Test-Path $envFile) {
       $match = Select-String -Path $envFile -Pattern '^DOMAIN_NAME="?([^"\r\n]+)"?' | Select-Object -First 1
       if ($match) { $Domain = $match.Matches.Groups[1].Value; break }
@@ -34,16 +34,16 @@ if (-not $Domain) {
 $Tools = @(
   @{ Id = "Docker.DockerDesktop";    Name = "Docker Desktop"; Cmd = "docker";    Version = "" }
   @{ Id = "Kubernetes.kind";         Name = "Kind";           Cmd = "kind";      Version = "0.26.0" }
-  @{ Id = "Kubernetes.kubectl";      Name = "kubectl";        Cmd = "kubectl";   Version = "1.31.4" }
+  @{ Id = "Kubernetes.kubectl";      Name = "kubectl";        Cmd = "kubectl";   Version = "1.36.0" }
   @{ Id = "Helm.Helm";               Name = "Helm";           Cmd = "helm";      Version = "3.17.0" }
   @{ Id = "Hashicorp.Terraform";     Name = "Terraform";      Cmd = "terraform"; Version = "1.9.8" }
   @{ Id = "TerraformLinters.tflint"; Name = "TFLint";         Cmd = "tflint";    Version = "" }
   @{ Id = "Gitleaks.Gitleaks";       Name = "Gitleaks";       Cmd = "gitleaks";  Version = "" }
-  @{ Id = "Python.Python.3.12";      Name = "Python 3.12";    Cmd = "python";    Version = "" }
+  @{ Id = "Python.Python.3.13";      Name = "Python 3.13";    Cmd = "python";    Version = "" }
   @{ Id = "Amazon.AWSCLI";           Name = "AWS CLI v2";     Cmd = "aws";       Version = "" }
 )
 
-Write-Host "=== JenkinsPilot Windows Tool Setup ===" -ForegroundColor Cyan
+Write-Host "=== AIOpsPilot Windows Tool Setup ===" -ForegroundColor Cyan
 
 if (-not $CheckOnly) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {

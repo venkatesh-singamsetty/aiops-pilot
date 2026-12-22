@@ -1,28 +1,31 @@
 module "vpc" {
-  source = "../../modules/vpc"
+  source = "../modules/vpc"
 
-  name_prefix        = var.name_prefix
-  cluster_name       = var.cluster_name
-  vpc_cidr           = var.vpc_cidr
-  availability_zones = var.availability_zones
-  enable_nat_gateway = var.enable_nat_gateway
+  name_prefix          = var.name_prefix
+  cluster_name         = var.cluster_name
+  vpc_cidr             = var.vpc_cidr
+  public_subnet_cidrs  = var.public_subnet_cidrs
+  private_subnet_cidrs = var.private_subnet_cidrs
+  availability_zones   = var.availability_zones
+  enable_nat_gateway   = var.enable_nat_gateway
+  enable_flow_logs     = var.enable_flow_logs
 }
 
 module "s3_backup" {
-  source = "../../modules/s3-backup"
+  source = "../modules/s3-backup"
 
   bucket_name = var.backup_bucket_name
 }
 
 module "iam" {
-  source = "../../modules/iam"
+  source = "../modules/iam"
 
   name_prefix       = var.name_prefix
   backup_bucket_arn = module.s3_backup.bucket_arn
 }
 
 module "eks" {
-  source = "../../modules/eks"
+  source = "../modules/eks"
 
   name_prefix                 = var.name_prefix
   cluster_name                = var.cluster_name
@@ -41,7 +44,7 @@ module "eks" {
 }
 
 module "budgets" {
-  source = "../../modules/budgets"
+  source = "../modules/budgets"
 
   name_prefix       = var.name_prefix
   monthly_limit_usd = var.monthly_budget_usd

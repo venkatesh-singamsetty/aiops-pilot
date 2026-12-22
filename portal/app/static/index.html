@@ -27,9 +27,15 @@
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .alert-banner { max-width: 1440px; margin: 14px auto 0; padding: 12px 18px; border-radius: 10px; background: rgba(239,68,68,.16); border: 1px solid var(--red); color: #fecaca; display: flex; justify-content: space-between; align-items: center; gap: 12px; animation: pulseBorder 1.8s infinite; }
     @keyframes pulseBorder { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.45); } 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
-    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
-    @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    main { max-width: 1600px; margin: 0 auto; padding: 20px 24px; display: grid; grid-template-columns: var(--left-col, 57%) 10px var(--right-col, 1fr); gap: 6px; align-items: start; }
+    main.chat-expanded { grid-template-columns: 1fr; }
+    main.chat-expanded #leftPanel, main.chat-expanded .split-handle { display: none; }
+    .split-handle { width: 10px; height: 100%; min-height: 540px; cursor: col-resize; display: flex; align-items: center; justify-content: center; border-radius: 6px; transition: background .15s; user-select: none; }
+    .split-handle::after { content: ""; width: 3px; height: 48px; border-radius: 99px; background: var(--border); transition: background .15s, height .15s; }
+    .split-handle:hover, .split-handle.dragging { background: rgba(56,189,248,.12); }
+    .split-handle:hover::after, .split-handle.dragging::after { background: var(--accent); height: 72px; }
+    @media (max-width: 1080px) { main { grid-template-columns: 1fr; gap: 20px; } .split-handle { display: none; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; min-width: 0; overflow-x: auto; }
     .panel h2 { font-size: 1rem; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; color: #e2e8f0; }
     .grid-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .svc-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; transition: .2s; }
@@ -80,6 +86,24 @@
     .chat-input input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9rem; }
     .chat-input input:focus { outline: none; border-color: var(--accent); }
     .hidden { display: none; }
+    .finops-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); font-size: 0.78rem; align-items: center; justify-content: space-between; }
+    .finops-item { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+    .finops-item strong { color: var(--text); font-weight: 600; }
+    .dr-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; font-size: 0.8rem; }
+    .dr-card .dr-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .dr-card .dr-val { color: var(--text); font-weight: 600; margin-top: 2px; }
+    .msg-actions { display: flex; gap: 6px; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(51,65,85,.6); }
+    .tool-trace { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tool-pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.35); color: var(--accent); }
+    .tool-pill.live { animation: pulseBorder 1.5s infinite; }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,.65); z-index: 40; display: flex; justify-content: flex-end; }
+    .drawer-backdrop.hidden { display: none; }
+    .drawer { width: min(760px, 94vw); height: 100%; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; padding: 18px; gap: 12px; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .drawer-head h3 { font-size: 0.96rem; color: var(--accent); word-break: break-all; }
+    .drawer-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .drawer-toolbar input { flex: 1; min-width: 160px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.83rem; }
+    .drawer-pre { flex: 1; overflow: auto; background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; line-height: 1.45; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -114,10 +138,18 @@
     <button class="primary" onclick="troubleshootAlerts()">🤖 Troubleshoot with AI</button>
   </div>
 
-  <main>
-    <section class="panel">
+  <main id="mainGrid">
+    <section id="leftPanel" class="panel">
       <h2>Live Platform Health &amp; Telemetry <span id="lastUpdated" style="font-size:.75rem;color:var(--muted)"></span></h2>
       <div id="servicesGrid" class="grid-services"></div>
+
+      <div class="finops-strip">
+        <div class="finops-item">🖥️ Cluster CPU: <strong id="resCpu">-</strong></div>
+        <div class="finops-item">🧠 Memory: <strong id="resMem">-</strong></div>
+        <div class="finops-item">🚨 SRE Alerts: <strong id="resAlerts">0 firing</strong></div>
+        <div class="finops-item">💾 DR Backup: <strong id="resDr">Daily 02:00 UTC</strong></div>
+        <div class="finops-item">💰 FinOps: <span id="resFinops" class="badge up">$0.00/hr</span></div>
+      </div>
 
       <div class="kpis">
         <div id="kpiBoxServices" class="kpi"><div id="kpiServices" class="val">-</div><div class="lbl">Services UP</div></div>
@@ -130,6 +162,7 @@
       <div class="tabs">
         <button class="tab active" onclick="showTab('builds', this)">Jenkins Builds</button>
         <button class="tab" onclick="showTab('pods', this)">Cluster Pods</button>
+        <button class="tab" id="tabAlertsBtn" onclick="showTab('alerts', this)">SRE Alerts &amp; DR</button>
         <button class="tab" onclick="showTab('catalog', this)">Platform Tools</button>
       </div>
 
@@ -143,15 +176,22 @@
           <button id="triageFailedBtn" class="triage-btn hidden" onclick="triageFailedBuilds()">⚡ Triage Failed Builds with AI</button>
         </div>
         <table>
-          <thead><tr><th>Repository</th><th>Branch</th><th>Build</th><th>Status</th><th>Duration</th><th>AI</th></tr></thead>
+          <thead><tr><th>Repository</th><th>Branch</th><th>Build</th><th>Status</th><th>Duration</th><th>Inspect</th></tr></thead>
           <tbody id="buildsBody"></tbody>
         </table>
       </div>
       <div id="tab-pods" class="hidden">
         <table>
-          <thead><tr><th>Namespace</th><th>Pod</th><th>Ready</th><th>Restarts</th><th>Phase</th><th>AI</th></tr></thead>
+          <thead><tr><th>Namespace</th><th>Pod</th><th>Ready</th><th>Restarts</th><th>Phase</th><th>Inspect</th></tr></thead>
           <tbody id="podsBody"></tbody>
         </table>
+      </div>
+      <div id="tab-alerts" class="hidden">
+        <table>
+          <thead><tr><th>Alert</th><th>Severity</th><th>Namespace</th><th>State</th><th>Summary</th><th>AI</th></tr></thead>
+          <tbody id="alertsBody"></tbody>
+        </table>
+        <div id="drCard" class="dr-card"></div>
       </div>
       <div id="tab-catalog" class="hidden">
         <table>
@@ -161,8 +201,16 @@
       </div>
     </section>
 
-    <section class="panel chat-box">
-      <h2>🤖 AI Ops Assistant <span class="badge">LangGraph + OpenAI + MCP</span></h2>
+    <div id="splitHandle" class="split-handle" title="Drag left/right to resize panels (double-click to reset)"></div>
+
+    <section id="chatPanel" class="panel chat-box">
+      <h2>
+        <span>🤖 AI Ops Assistant</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          <span class="badge">LangGraph + OpenAI + MCP</span>
+          <button id="expandChatBtn" class="mini-btn" onclick="toggleChatExpand()" title="Expand/restore AI chat width">⤢ Expand</button>
+        </span>
+      </h2>
       <div class="chips">
         <button class="chip" onclick="sendQuick('Check the live health of all platform services and Prometheus scrape status.')">Check all URLs</button>
         <button class="chip" onclick="sendQuick('List all recent Jenkins builds and flag any failures.')">Jenkins builds</button>
@@ -180,6 +228,22 @@
     </section>
   </main>
 
+  <div id="logDrawerBackdrop" class="drawer-backdrop hidden" onclick="if(event.target===this)closeLogDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3 id="drawerTitle">Live Logs</h3>
+        <button class="mini-btn" onclick="closeLogDrawer()">✕ Close</button>
+      </div>
+      <div class="drawer-toolbar">
+        <input id="drawerFilter" type="text" placeholder="Filter log lines (e.g. ERROR, Exception, OOM)..." oninput="renderDrawerLogs()" />
+        <button class="mini-btn" onclick="refreshDrawerLogs()">↻ Reload</button>
+        <button class="mini-btn" onclick="copyDrawerLogs()">📋 Copy</button>
+        <button class="mini-btn primary" onclick="triageDrawerLogs()">🤖 Ask AI to Triage This Log</button>
+      </div>
+      <pre id="drawerPre" class="drawer-pre">Loading logs...</pre>
+    </div>
+  </div>
+
   <script>
     const threadId = "portal-" + Math.random().toString(36).slice(2, 10);
     let refreshTimer = null;
@@ -187,6 +251,8 @@
     let allBuilds = [];
     let currentWindow = "1h";
     let buildFilter = "all";
+    let currentEnv = "local-kind";
+    let drawerState = { type: "", params: {}, rawText: "" };
 
     function setRefreshInterval() {
       if (refreshTimer) clearInterval(refreshTimer);
@@ -224,15 +290,78 @@
           <td>#${b.build_number ?? "-"}</td>
           <td><span class="badge ${b.result === "SUCCESS" ? "up" : (b.result === "NOT_BUILT" ? "warn" : "down")}">${b.result}</span></td>
           <td>${b.duration_s}s</td>
-          <td><button class="mini-btn" onclick="sendQuick('Inspect Jenkins build console log for ${b.repo} branch ${b.branch} build #${b.build_number} and summarize any issues.')">AI Logs</button></td>
+          <td style="display:flex;gap:4px">
+            <button class="mini-btn" onclick="openJenkinsLogs('${b.repo}','${b.branch}','${b.build_number ?? "lastBuild"}')">Logs</button>
+            <button class="mini-btn" onclick="sendQuick('Inspect Jenkins build console log for ${b.repo} branch ${b.branch} build #${b.build_number} and summarize any issues.')">AI</button>
+          </td>
         </tr>
       `).join("") || `<tr><td colspan="6" style="color:var(--muted)">No matching Jenkins builds in ${currentWindow}.</td></tr>`;
     }
 
     function showTab(name, btn) {
-      ["builds", "pods", "catalog"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+      ["builds", "pods", "alerts", "catalog"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
       document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
+    }
+
+    async function openPodLogs(ns, pod) {
+      drawerState = { type: "pod", params: { namespace: ns, pod }, rawText: "" };
+      document.getElementById("drawerTitle").textContent = `Pod Logs: ${ns}/${pod}`;
+      document.getElementById("drawerFilter").value = "";
+      document.getElementById("logDrawerBackdrop").classList.remove("hidden");
+      await refreshDrawerLogs();
+    }
+
+    async function openJenkinsLogs(repo, branch, build) {
+      drawerState = { type: "jenkins", params: { repo, branch, build }, rawText: "" };
+      document.getElementById("drawerTitle").textContent = `Jenkins Console: ${repo} (${branch}) #${build}`;
+      document.getElementById("drawerFilter").value = "";
+      document.getElementById("logDrawerBackdrop").classList.remove("hidden");
+      await refreshDrawerLogs();
+    }
+
+    async function refreshDrawerLogs() {
+      const pre = document.getElementById("drawerPre");
+      pre.textContent = "Loading live logs...";
+      try {
+        let url = "";
+        if (drawerState.type === "pod") {
+          const { namespace, pod } = drawerState.params;
+          url = `/api/logs/pod?namespace=${encodeURIComponent(namespace)}&pod=${encodeURIComponent(pod)}&tail=150`;
+        } else {
+          const { repo, branch, build } = drawerState.params;
+          url = `/api/logs/jenkins?repo=${encodeURIComponent(repo)}&branch=${encodeURIComponent(branch)}&build=${encodeURIComponent(build)}`;
+        }
+        const res = await fetch(url);
+        const data = await res.json();
+        drawerState.rawText = data.logs || "(no log output)";
+        renderDrawerLogs();
+      } catch (err) {
+        drawerState.rawText = "Failed to load logs: " + err;
+        renderDrawerLogs();
+      }
+    }
+
+    function renderDrawerLogs() {
+      const q = (document.getElementById("drawerFilter").value || "").trim().toLowerCase();
+      const lines = (drawerState.rawText || "").split("\n");
+      const out = q ? lines.filter(l => l.toLowerCase().includes(q)).join("\n") : drawerState.rawText;
+      document.getElementById("drawerPre").textContent = out || "(no matching lines)";
+    }
+
+    function closeLogDrawer() {
+      document.getElementById("logDrawerBackdrop").classList.add("hidden");
+    }
+
+    function copyDrawerLogs() {
+      navigator.clipboard?.writeText(document.getElementById("drawerPre").textContent || "");
+    }
+
+    function triageDrawerLogs() {
+      const snippet = (document.getElementById("drawerPre").textContent || "").slice(-3500);
+      const title = document.getElementById("drawerTitle").textContent;
+      closeLogDrawer();
+      sendQuick(`Triage this ${title} log output and identify the root cause and fix:\n\n\`\`\`\n${snippet}\n\`\`\``);
     }
 
     async function loadOverview() {
@@ -240,11 +369,27 @@
         const win = document.getElementById("windowSelect").value;
         const res = await fetch("/api/overview?window=" + encodeURIComponent(win));
         const data = await res.json();
-        document.getElementById("envBadge").textContent = data.environment;
+        currentEnv = data.environment || "local-kind";
+        document.getElementById("envBadge").textContent = currentEnv;
         const aiBadge = document.getElementById("aiBadge");
         aiBadge.textContent = data.openai_configured ? `AI: ${data.openai_model}` : "AI: OPENAI_API_KEY not set";
         aiBadge.className = "badge " + (data.openai_configured ? "up" : "warn");
         document.getElementById("lastUpdated").textContent = `Window: ${win} · Updated ` + new Date().toLocaleTimeString();
+
+        // Cluster Resource & FinOps Strip
+        const r = data.resources || {};
+        const pa = data.prom_alerts || {};
+        const dr = data.dr_status || {};
+        document.getElementById("resCpu").textContent = r.cpu_pct != null ? `${r.cpu_pct}%` : "n/a";
+        document.getElementById("resMem").textContent = r.mem_pct != null ? `${r.mem_pct}%` : "n/a";
+        const fireCount = pa.firing_count ?? 0;
+        const resAlertsEl = document.getElementById("resAlerts");
+        resAlertsEl.textContent = `${fireCount} firing`;
+        resAlertsEl.style.color = fireCount > 0 ? "var(--red)" : "var(--green)";
+        document.getElementById("resDr").textContent = dr.schedule || "Daily 02:00 UTC";
+        const finopsEl = document.getElementById("resFinops");
+        finopsEl.textContent = r.finops_label || "$0.00/hr";
+        finopsEl.className = "badge " + (r.finops_mode === "aws-spot" ? "warn" : "up");
 
         // Active alert banner
         activeAlerts = data.alerts || [];
@@ -292,7 +437,7 @@
         triageBtn.classList.toggle("hidden", bFailed === 0);
         renderBuildsTable();
 
-        // Pods table with 1-click AI pod log inspect
+        // Pods table with Logs Drawer + 1-click AI pod log inspect
         document.getElementById("podsBody").innerHTML = (data.pods.pods || []).map(p => `
           <tr>
             <td>${p.namespace}</td>
@@ -300,9 +445,33 @@
             <td>${p.ready || "-"}</td>
             <td>${p.restarts ?? 0}</td>
             <td><span class="badge ${p.healthy ? "up" : "down"}">${p.phase || p.status}</span></td>
-            <td><button class="mini-btn" onclick="sendQuick('Inspect recent Kubernetes pod logs for ${p.namespace}/${p.name} and report any errors or warnings.')">AI Logs</button></td>
+            <td style="display:flex;gap:4px">
+              <button class="mini-btn" onclick="openPodLogs('${p.namespace}','${p.name}')">Logs</button>
+              <button class="mini-btn" onclick="sendQuick('Inspect recent Kubernetes pod logs for ${p.namespace}/${p.name} and report any errors or warnings.')">AI</button>
+            </td>
           </tr>
         `).join("");
+
+        // SRE Alerts & DR Backup Status tab
+        const allPromAlerts = [...(pa.firing || []), ...(pa.pending || [])];
+        document.getElementById("tabAlertsBtn").textContent = fireCount > 0 ? `SRE Alerts (${fireCount}) & DR` : "SRE Alerts & DR";
+        document.getElementById("alertsBody").innerHTML = allPromAlerts.map(a => `
+          <tr>
+            <td><strong>${escapeHtml(a.name)}</strong></td>
+            <td><span class="badge ${a.severity === "critical" ? "down" : "warn"}">${escapeHtml(a.severity)}</span></td>
+            <td>${escapeHtml(a.namespace)}</td>
+            <td><span class="badge ${a.state === "firing" ? "down" : "warn"}">${escapeHtml(a.state)}</span></td>
+            <td>${escapeHtml(a.summary || "-")}</td>
+            <td><button class="mini-btn" onclick="sendQuick('Troubleshoot firing Prometheus alert ${a.name} in namespace ${a.namespace}: ${a.summary.replace(/'/g, "")}')">AI</button></td>
+          </tr>
+        `).join("") || `<tr><td colspan="6" style="color:var(--green)">✓ No PrometheusRule alerts firing or pending (${pa.reachable ? "Prometheus healthy" : "Prometheus unreachable"}).</td></tr>`;
+
+        document.getElementById("drCard").innerHTML = `
+          <div><div class="dr-lbl">Backup Schedule</div><div class="dr-val">${escapeHtml(dr.schedule || "-")}</div></div>
+          <div><div class="dr-lbl">Encryption</div><div class="dr-val">${escapeHtml(dr.encryption || "-")}</div></div>
+          <div><div class="dr-lbl">Storage Target</div><div class="dr-val">${escapeHtml(dr.target || "-")}</div></div>
+          <div><div class="dr-lbl">Restore Mode</div><div class="dr-val">${escapeHtml(dr.restore_mode || "-")}</div></div>
+        `;
 
         // Catalog table
         document.getElementById("catalogBody").innerHTML = (data.catalog || []).map(c => `
@@ -373,23 +542,72 @@
       return html;
     }
 
-    function appendMsg(role, text, tools) {
-      const box = document.getElementById("chatMsgs");
-      const div = document.createElement("div");
-      div.className = "msg " + role;
-      if (role === "bot") {
-        div.innerHTML = renderMarkdown(text);
-      } else {
-        div.textContent = text;
-      }
+    function exportPostmortem(rawMd, tools) {
+      const ts = new Date().toISOString();
+      const content = [
+        `# AIOpsPilot Incident Postmortem`,
+        ``,
+        `- **Timestamp (UTC):** ${ts}`,
+        `- **Environment:** \`${currentEnv}\``,
+        `- **MCP Tools Used:** ${(tools && tools.length) ? tools.map(t => "`" + t + "`").join(", ") : "None"}`,
+        ``,
+        `## AI Root-Cause Analysis & Remediation`,
+        ``,
+        rawMd,
+        ``,
+      ].join("\n");
+      const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `incident-postmortem-${ts.replace(/[:.]/g, "-")}.md`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function copyForSlack(rawMd, tools, btn) {
+      const header = `*AIOpsPilot Incident Summary* (\`${currentEnv}\` · ${new Date().toLocaleTimeString()})\n`;
+      const footer = (tools && tools.length) ? `\n_Tools queried: ${tools.join(", ")}_` : "";
+      navigator.clipboard?.writeText(header + rawMd + footer);
+      const orig = btn.textContent;
+      btn.textContent = "✓ Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1500);
+    }
+
+    function attachBotActions(div, rawMd, tools) {
       if (tools && tools.length) {
         const t = document.createElement("div");
         t.className = "tools-used";
         t.textContent = "MCP/LangGraph tools called: " + tools.join(", ");
         div.appendChild(t);
       }
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "mini-btn";
+      copyBtn.textContent = "📋 Copy for Slack";
+      copyBtn.onclick = () => copyForSlack(rawMd, tools, copyBtn);
+      const mdBtn = document.createElement("button");
+      mdBtn.className = "mini-btn";
+      mdBtn.textContent = "⬇ Export .md";
+      mdBtn.onclick = () => exportPostmortem(rawMd, tools);
+      actions.appendChild(copyBtn);
+      actions.appendChild(mdBtn);
+      div.appendChild(actions);
+    }
+
+    function appendMsg(role, text, tools) {
+      const box = document.getElementById("chatMsgs");
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      if (role === "bot") {
+        div.innerHTML = renderMarkdown(text);
+        attachBotActions(div, text, tools);
+      } else {
+        div.textContent = text;
+      }
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
+      return div;
     }
 
     function sendQuick(prompt) {
@@ -405,20 +623,108 @@
       input.value = "";
       appendMsg("user", msg);
       const btn = document.getElementById("sendBtn");
-      btn.disabled = true; btn.textContent = "Thinking...";
+      btn.disabled = true; btn.textContent = "Streaming...";
+
+      // Live streaming bubble showing MCP tool calls in real time
+      const box = document.getElementById("chatMsgs");
+      const liveDiv = document.createElement("div");
+      liveDiv.className = "msg bot";
+      liveDiv.innerHTML = `<div style="color:var(--muted);font-size:.82rem">🔍 Investigating live cluster...</div><div class="tool-trace"></div>`;
+      box.appendChild(liveDiv);
+      box.scrollTop = box.scrollHeight;
+      const traceEl = liveDiv.querySelector(".tool-trace");
+
       try {
-        const res = await fetch("/api/chat", {
+        const res = await fetch("/api/chat/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: msg, thread_id: threadId })
         });
-        const data = await res.json();
-        appendMsg("bot", data.reply, data.tools_used);
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let doneData = null;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+          for (const part of parts) {
+            const line = part.trim();
+            if (!line.startsWith("data:")) continue;
+            const evt = JSON.parse(line.slice(5).trim());
+            if (evt.type === "tool") {
+              const pill = document.createElement("span");
+              pill.className = "tool-pill live";
+              pill.textContent = `⚡ ${evt.name}`;
+              traceEl.appendChild(pill);
+              box.scrollTop = box.scrollHeight;
+            } else if (evt.type === "done") {
+              doneData = evt;
+            }
+          }
+        }
+
+        if (doneData) {
+          liveDiv.innerHTML = renderMarkdown(doneData.reply);
+          attachBotActions(liveDiv, doneData.reply, doneData.tools_used);
+        } else {
+          liveDiv.innerHTML = renderMarkdown("No response received from AI Ops stream.");
+        }
       } catch (err) {
-        appendMsg("bot", "Error contacting AI Ops backend: " + err);
+        liveDiv.innerHTML = renderMarkdown("Error contacting AI Ops backend: " + err);
       } finally {
+        box.scrollTop = box.scrollHeight;
         btn.disabled = false; btn.textContent = "Send";
       }
+    }
+
+    // Resizable left/right split handle + 1-click full-width chat expand
+    (function initSplitResize() {
+      const grid = document.getElementById("mainGrid");
+      const handle = document.getElementById("splitHandle");
+      const saved = localStorage.getItem("aiopspilot_left_pct");
+      if (saved) {
+        grid.style.setProperty("--left-col", saved + "%");
+        grid.style.setProperty("--right-col", "1fr");
+      }
+      let dragging = false;
+      handle.addEventListener("mousedown", (e) => {
+        dragging = true;
+        handle.classList.add("dragging");
+        document.body.style.cursor = "col-resize";
+        e.preventDefault();
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        const rect = grid.getBoundingClientRect();
+        const pct = Math.min(80, Math.max(20, ((e.clientX - rect.left) / rect.width) * 100));
+        grid.style.setProperty("--left-col", pct.toFixed(1) + "%");
+        grid.style.setProperty("--right-col", "1fr");
+        localStorage.setItem("aiopspilot_left_pct", pct.toFixed(1));
+      });
+      window.addEventListener("mouseup", () => {
+        if (!dragging) return;
+        dragging = false;
+        handle.classList.remove("dragging");
+        document.body.style.cursor = "";
+      });
+      handle.addEventListener("dblclick", () => {
+        grid.style.setProperty("--left-col", "57%");
+        grid.style.setProperty("--right-col", "1fr");
+        localStorage.removeItem("aiopspilot_left_pct");
+      });
+    })();
+
+    function toggleChatExpand() {
+      const grid = document.getElementById("mainGrid");
+      const btn = document.getElementById("expandChatBtn");
+      const expanded = grid.classList.toggle("chat-expanded");
+      btn.textContent = expanded ? "⤡ Split" : "⤢ Expand";
     }
 
     loadOverview();

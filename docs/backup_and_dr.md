@@ -11,8 +11,8 @@ Backups archive **only** what Git cannot recreate:
 3. `secret.key`, `secret.key.not-so-secret`, `secrets/master.key`, `secrets/hudson.util.Secret`
 
 ## 2. Playbooks & Commands (`ansible/playbooks/`)
-- **Backup** (`backup.yml` -> `./scripts/backup.sh`): `POST /quietDown` (UI stays online; active agents drain) -> lean `tar.gz` -> OpenSSL `aes-256-cbc -pbkdf2` (`BACKUP_PASSPHRASE` env var outside Git) -> SHA256 verify -> local `./backups/` or AWS S3 (`--sse AES256`) -> always `POST /cancelQuietDown`.
-- **Restore** (`restore.yml` -> `./scripts/restore.sh`): Download from S3/local -> verify SHA256 -> decrypt & extract into `/var/jenkins_home` -> restart pod -> verify `HTTP 200`.
+- **Jenkins Backup** (`jenkins-backup.yml` -> `./scripts/backup.sh`): `POST /quietDown` (UI stays online; active agents drain) -> lean `tar.gz` -> OpenSSL `aes-256-cbc -pbkdf2` (`BACKUP_PASSPHRASE` env var outside Git) -> SHA256 verify -> local `./backups/` or AWS S3 (`--sse AES256`) -> always `POST /cancelQuietDown`.
+- **Jenkins Restore** (`jenkins-restore.yml` -> `./scripts/restore.sh`): Download from S3/local -> verify SHA256 -> decrypt & extract into `/var/jenkins_home` -> restart pod -> verify `HTTP 200`.
 - **Verify & Pre-Destroy** (`verify.yml`, `pre-destroy.yml` -> `./scripts/pre-destroy-check.sh`): Health check & pre-teardown safety checks.
 
 ```bash
@@ -21,7 +21,13 @@ export BACKUP_PASSPHRASE="ChangeMe-StrongPassphrase-12+"
 ./scripts/restore.sh
 ```
 
-## 3. Observed Live DR Drill Proof
+## 3. Automated Schedule & Manual Restore (GitHub Actions)
+[`.github/workflows/jenkins-dr.yml`](../.github/workflows/jenkins-dr.yml) automates DR on AWS EKS using keyless OIDC and your `BACKUP_PASSPHRASE` GitHub Secret:
+- **Scheduled Backup**: Runs daily at **`02:00 UTC`** against `prod` (`s3://aiopspilot-prod-backups-<ACCOUNT_ID>/jenkins-history/`). If the EKS cluster is torn down (\$0 spend), it exits cleanly without failing.
+- **Manual Backup / Restore (`workflow_dispatch`)**: Open **GitHub → Actions → `Jenkins Backup & Restore (DR)`**, select `environment` (`dev` or `prod` — `prod` locked to `main`), `action` (`backup` or `restore`), and optional `backup_file` (leave blank to restore the latest S3 archive).
+- **Zero-Exposure EKS Access**: Temporarily allowlists the GitHub runner `/32` IP on the EKS API for the duration of the play and revokes it in an `if: always()` cleanup step.
+
+## 4. Observed Live DR Drill Proof
 - Encrypted archive size: **38 KB** (`SHA256: OK`, `ok=13, failed=0`).
-- Simulated loss by deleting `/var/jenkins_home/jobs/jenkinspilot-samples/jobs/python-app/builds/`.
+- Simulated loss by deleting `/var/jenkins_home/jobs/aiopspilot-samples/jobs/python-app/builds/`.
 - `./scripts/restore.sh` restored archive cleanly (`ok=9, failed=0`, `/login HTTP 200`) and Jenkins API confirmed Build `#2` (`result: "SUCCESS"`, `duration: 9141`).

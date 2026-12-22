@@ -9,7 +9,7 @@ import httpx
 from kubernetes import client, config
 
 ENVIRONMENT_NAME = os.getenv("ENVIRONMENT_NAME", "local-kind")
-DOMAIN_NAME = os.getenv("DOMAIN_NAME", "venkateshsingamsetty.com")
+DOMAIN_NAME = os.getenv("DOMAIN_NAME", "example.com")
 HOST_SUFFIX = os.getenv("HOST_SUFFIX", "-local")
 URL_SCHEME = os.getenv("URL_SCHEME", "http")
 
@@ -483,3 +483,82 @@ def list_grafana_status() -> dict[str, Any]:
             return resp.json()
     except Exception as exc:
         return {"error": f"Unable to query Grafana health: {exc}"}
+
+
+def get_prometheus_alerts() -> dict[str, Any]:
+    """Fetch active (firing / pending) PrometheusRule alerts from Prometheus."""
+    try:
+        with httpx.Client(timeout=3.0) as http:
+            resp = http.get(f"{PROMETHEUS_INTERNAL_URL}/api/v1/alerts")
+            resp.raise_for_status()
+            raw = resp.json().get("data", {}).get("alerts", [])
+        firing, pending = [], []
+        for a in raw:
+            labels = a.get("labels", {})
+            annotations = a.get("annotations", {})
+            entry = {
+                "name": labels.get("alertname", "UnknownAlert"),
+                "severity": labels.get("severity", "info"),
+                "namespace": labels.get("namespace", "-"),
+                "component": labels.get("component", labels.get("job", "-")),
+                "state": a.get("state", "inactive"),
+                "summary": annotations.get("summary") or annotations.get("description") or "",
+                "active_at": a.get("activeAt", ""),
+            }
+            if entry["state"] == "firing":
+                firing.append(entry)
+            elif entry["state"] == "pending":
+                pending.append(entry)
+        return {
+            "firing_count": len(firing),
+            "pending_count": len(pending),
+            "firing": firing,
+            "pending": pending,
+            "reachable": True,
+        }
+    except Exception as exc:
+        return {
+            "firing_count": 0,
+            "pending_count": 0,
+            "firing": [],
+            "pending": [],
+            "reachable": False,
+            "error": str(exc),
+        }
+
+
+def _prom_scalar(promql: str) -> float | None:
+    res = query_prometheus(promql)
+    items = res.get("results") or []
+    if not items:
+        return None
+    try:
+        return round(float(items[0]["value"][1]), 1)
+    except Exception:
+        return None
+
+
+def get_cluster_resources() -> dict[str, Any]:
+    """Read cluster CPU/Memory utilization from Prometheus + FinOps cost estimate."""
+    cpu_pct = _prom_scalar('100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)')
+    mem_pct = _prom_scalar('(1 - (sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes))) * 100')
+    is_aws = ENVIRONMENT_NAME.startswith("aws")
+    return {
+        "cpu_pct": cpu_pct,
+        "mem_pct": mem_pct,
+        "finops_label": "~$0.20/hr (~$1.60 / 8h Spot Graviton)" if is_aws else "$0.00/hr (Local Kind)",
+        "finops_mode": "aws-spot" if is_aws else "local-free",
+    }
+
+
+def get_dr_backup_status() -> dict[str, Any]:
+    """Return Jenkins DR backup schedule & latest local archive metadata if mounted."""
+    is_aws = ENVIRONMENT_NAME.startswith("aws")
+    target = "AWS S3 (AES-256-CBC + SSE-S3)" if is_aws else "Local ./backups/ or AWS S3 (AES-256-CBC)"
+    return {
+        "schedule": "Daily 02:00 UTC (GitHub Actions OIDC)",
+        "restore_mode": "Manual workflow_dispatch (prod locked to main)",
+        "encryption": "OpenSSL AES-256-CBC + PBKDF2 + SHA-256",
+        "target": target,
+        "workflow": ".github/workflows/jenkins-dr.yml",
+    }

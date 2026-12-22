@@ -34,6 +34,6 @@ output "route53_name_servers" {
 }
 
 output "wildcard_acm_certificate_arn" {
-  description = "Free wildcard ACM TLS certificate ARN for *.venkateshsingamsetty.com (all 4 HTTPS URLs)."
+  description = "Free wildcard ACM TLS certificate ARN for *.<domain_name> (all 5 HTTPS URLs)."
   value       = aws_acm_certificate.wildcard.arn
 }

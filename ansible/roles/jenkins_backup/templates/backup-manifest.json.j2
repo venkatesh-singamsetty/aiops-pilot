@@ -1,11 +1,12 @@
 {
-  "project": "JenkinsPilot",
+  "project": "AIOpsPilot",
+  "component": "jenkins",
   "environment": "{{ env_name | default('local') }}",
   "controller_pod": "{{ jenkins_pod }}",
   "namespace": "{{ jenkins_namespace }}",
   "archive": "{{ archive_name }}",
   "target": "{{ backup_target }}",
-  "scope": "stateless-build-history-and-keys-only",
+  "scope": "jenkins-stateless-build-history-and-keys-only",
   "excluded": ["workspaces", "build-artifacts"],
   "encryption": "aes-256-cbc-pbkdf2"
 }

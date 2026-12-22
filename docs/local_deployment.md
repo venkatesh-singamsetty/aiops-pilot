@@ -10,9 +10,9 @@ Anyone cloning this repository only needs to customize **one config file** and p
 
 | Item | Where to Update | Required? | Notes |
 | :--- | :--- | :---: | :--- |
-| **Domain, GitHub Owner/Repo, Topic, Email** | [`jenkinspilot.env`](../jenkinspilot.env) *(or gitignored `jenkinspilot.env.local`)* | **Yes** | Run `./scripts/apply-config.sh` after editing to sync all manifests automatically. |
+| **Domain, GitHub Owner/Repo, Topic, Email & Secrets** | `cp .env.example .env` *(gitignored)* | **Yes** | One file for both Local Kind and AWS EKS. Run `./scripts/apply-config.sh` after editing to sync all manifests automatically. |
 | **Local DNS Entries** | `/etc/hosts` *(or Windows `hosts`)* | **Yes** | Maps the 5 `*-local.<DOMAIN_NAME>` hostnames to `127.0.0.1`. |
-| **GitHub PAT (`GH_PAT`)** | K8s Secret (`jenkins-github-credentials`) | **Optional** | Needed only if you want Jenkins GitHub Organization Scan to discover your repos (`topic: jenkinspilot`). |
+| **GitHub PAT (`GH_PAT`)** | K8s Secret (`jenkins-github-credentials`) | **Optional** | Needed only if you want Jenkins GitHub Organization Scan to discover your repos (`topic: aiopspilot`). |
 | **OpenAI API Key (`OPENAI_API_KEY`)** | K8s Secret (`portal-openai-secret`) | **Optional** | Enables the LangGraph + 16-tool MCP AI Ops chat assistant in the Portal. |
 | **Slack Webhook (`SLACK_WEBHOOK_URL`)** | K8s Secret (`alertmanager-slack-secret`) | **Optional** | Routes Prometheus Alertmanager SRE alerts to your Slack `#alerts` channel. |
 
@@ -33,8 +33,8 @@ Anyone cloning this repository only needs to customize **one config file** and p
 | Tool | Target / Minimum | Purpose |
 | :--- | :--- | :--- |
 | **Docker Desktop** | Latest (`4 CPU / 6 GB RAM`) | Container runtime for Kind |
-| **Kind / kubectl / Helm** | `0.26+` / `1.31+` / `3.17+` | Local K8s cluster & Helm deployments |
-| **Terraform / TFLint / Checkov** | `1.9.8+` / latest / `3.x` | Static IaC & security validation |
+| **Kind / kubectl / Helm** | `0.33+` / `1.35+` / `4.0+` | Local K8s cluster (`v1.36.0`) & Helm deployments |
+| **Terraform / TFLint / Checkov** | `1.14.3` / `0.66+` / `3.4.15` | Static IaC & security validation |
 | **Gitleaks / Ansible** | `8.x` / `ansible-core 2.16+` | Secret scanning & Day-2 backup/restore |
 
 ---
@@ -46,14 +46,16 @@ git clone https://github.com/venkatesh-singamsetty/aiops-pilot.git
 cd aiops-pilot
 ```
 
-Edit [`jenkinspilot.env`](../jenkinspilot.env) (or create a gitignored `jenkinspilot.env.local` override):
+Copy [`.env.example`](../.env.example) to gitignored `.env` and update Section 1 (and optional Section 2 secrets):
 ```bash
-DOMAIN_NAME="yourdomain.com"
-GITHUB_OWNER="your-github-username"
-GITHUB_REPO="aiops-pilot"
-GITHUB_TOPIC="jenkinspilot"
-ADMIN_EMAIL="devops@yourdomain.com"
-AWS_REGION="us-east-1"
+cp .env.example .env
+# Edit .env with your DOMAIN_NAME, GITHUB_OWNER, AWS_REGION, and optional secrets:
+# DOMAIN_NAME="yourdomain.com"
+# GITHUB_OWNER="your-github-username"
+# GITHUB_REPO="aiops-pilot"
+# GITHUB_TOPIC="aiopspilot"
+# ADMIN_EMAIL="devops@yourdomain.com"
+# AWS_REGION="us-east-1"
 ```
 
 Sync all Ingress rules, Jenkins overlays, Argo CD apps, Ansible inventories, and Portal config in one command:
@@ -68,15 +70,15 @@ git config core.hooksPath .githooks
 
 ## 3. Configure `/etc/hosts`
 
-Add the 5 lines printed by `./scripts/apply-config.sh` (replace `venkateshsingamsetty.com` with your `DOMAIN_NAME`):
+Add the 5 lines printed by `./scripts/apply-config.sh` (replace `example.com` with your `DOMAIN_NAME`):
 ```bash
 cat <<'EOF' | sudo tee -a /etc/hosts
 # 🚀 AIOpsPilot (Local Kind)
-127.0.0.1 jenkins-local.venkateshsingamsetty.com
-127.0.0.1 argocd-local.venkateshsingamsetty.com
-127.0.0.1 grafana-local.venkateshsingamsetty.com
-127.0.0.1 prometheus-local.venkateshsingamsetty.com
-127.0.0.1 aiops-local.venkateshsingamsetty.com
+127.0.0.1 jenkins-local.example.com
+127.0.0.1 argocd-local.example.com
+127.0.0.1 grafana-local.example.com
+127.0.0.1 prometheus-local.example.com
+127.0.0.1 aiops-local.example.com
 EOF
 ```
 
@@ -89,7 +91,7 @@ EOF
 # 1. Create Kind cluster, Ingress-Nginx, namespaces, RBAC, and Jenkins Controller
 ./scripts/local-up.sh
 
-# 2. (Optional) Configure GitHub PAT for automatic repo discovery (topic: jenkinspilot)
+# 2. (Optional) Configure GitHub PAT for automatic repo discovery (topic: aiopspilot)
 kubectl -n jenkins-system create secret generic jenkins-github-credentials \
   --from-literal=username="$GITHUB_OWNER" \
   --from-literal=password="$GH_PAT" \
@@ -136,7 +138,7 @@ helm upgrade --install alloy grafana/alloy --namespace observability --version 0
 ```bash
 # Build & load Portal image into Kind
 docker build -t aiops-pilot-portal:local ./portal
-kind load docker-image aiops-pilot-portal:local --name jenkinspilot-local
+kind load docker-image aiops-pilot-portal:local --name aiopspilot-local
 
 # Create OpenAI API key secret (outside Git)
 kubectl -n jenkins-system create secret generic portal-openai-secret \

@@ -2,24 +2,32 @@
 set -euo pipefail
 
 # ==============================================================================
-# JenkinsPilot — Configure GitHub Environments (dev / prod) & Variables
+# AIOpsPilot — Configure GitHub Environments (dev / prod) & Variables
 # ==============================================================================
 # Creates ZERO AWS resources. Configures only GitHub repository settings:
 #   - GitHub Environments: 'dev' and 'prod'
-#   - Repository Variables: DOMAIN_NAME, AWS_REGION, TF_STATE_BUCKET
+#   - Repository Variables: DOMAIN_NAME, AWS_REGION, TF_STATE_BUCKET, ADMIN_IP_CIDR (optional)
 #   - Environment Variables: ENV_NAME, JENKINS_HOSTNAME (per dev/prod)
-#   - Optional Secrets (if exported in shell): GH_PAT, BUDGET_ALERT_EMAIL, BACKUP_PASSPHRASE
+#   - Optional Secrets (from gitignored `.env` or shell):
+#       GH_PAT, BUDGET_ALERT_EMAIL, BACKUP_PASSPHRASE, OPENAI_API_KEY, SLACK_WEBHOOK_URL
 # ==============================================================================
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env" ] && source "$ROOT_DIR/jenkinspilot.env"
+[ -f "$ROOT_DIR/aiopspilot.env" ] && source "$ROOT_DIR/aiopspilot.env"
 # shellcheck disable=SC1091
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
+# Load optional gitignored local secrets (.env) without committing them to Git
+if [ -f "$ROOT_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/.env"
+  set +a
+fi
 
 GITHUB_REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
 AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text 2>/dev/null || echo "000000000000")"
-TF_STATE_BUCKET="${TF_STATE_BUCKET:-jenkinspilot-tf-state-${AWS_ACCOUNT_ID}}"
+TF_STATE_BUCKET="${TF_STATE_BUCKET:-aiopspilot-tf-state-${AWS_ACCOUNT_ID}}"
 
 echo "=== Configuring GitHub Environments & Variables for ${GITHUB_REPO} (Zero AWS Resources) ==="
 
@@ -73,11 +81,15 @@ gh api --method PUT "repos/${GITHUB_REPO}/branches/main/protection" \
 EOF
 echo "  [branch] Configured branch protection on 'main' (PR + 4 CI checks + no force-push/delete)"
 
-# 2. Set Repository Variables (synced from jenkinspilot.env)
+# 2. Set Repository Variables (synced from aiopspilot.env / aiopspilot.env.local / .env)
 gh variable set DOMAIN_NAME --body "$DOMAIN_NAME" --repo "$GITHUB_REPO"
 gh variable set AWS_REGION --body "$AWS_REGION" --repo "$GITHUB_REPO"
 gh variable set TF_STATE_BUCKET --body "$TF_STATE_BUCKET" --repo "$GITHUB_REPO"
 echo "  [vars] Set repo vars: DOMAIN_NAME=${DOMAIN_NAME}, AWS_REGION=${AWS_REGION}, TF_STATE_BUCKET=${TF_STATE_BUCKET}"
+if [ -n "${ADMIN_IP_CIDR:-}" ]; then
+  gh variable set ADMIN_IP_CIDR --body "$ADMIN_IP_CIDR" --repo "$GITHUB_REPO"
+  echo "  [vars] Set repo var: ADMIN_IP_CIDR=${ADMIN_IP_CIDR}"
+fi
 
 # 3. Set Environment-Specific Variables
 gh variable set ENV_NAME --env dev --body "dev" --repo "$GITHUB_REPO"
@@ -86,7 +98,7 @@ gh variable set ENV_NAME --env prod --body "prod" --repo "$GITHUB_REPO"
 gh variable set JENKINS_HOSTNAME --env prod --body "jenkins.${DOMAIN_NAME}" --repo "$GITHUB_REPO"
 echo "  [vars] Set dev & prod environment variables"
 
-# 4. Set Optional Secrets if present in current shell (never hardcoded)
+# 4. Set Optional Secrets if present in `.env` or current shell (never hardcoded)
 if [ -n "${GH_PAT:-}" ]; then
   gh secret set GH_PAT --body "$GH_PAT" --repo "$GITHUB_REPO"
   echo "  [secret] Set GH_PAT"
@@ -110,6 +122,12 @@ if [ -n "${OPENAI_API_KEY:-}" ]; then
   echo "  [secret] Set OPENAI_API_KEY"
 fi
 
+if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
+  gh secret set SLACK_WEBHOOK_URL --body "$SLACK_WEBHOOK_URL" --repo "$GITHUB_REPO"
+  echo "  [secret] Set SLACK_WEBHOOK_URL"
+fi
+
 echo ""
 echo "=== GitHub Setup Complete (Zero AWS Resources Created) ==="
+echo "Verify at: https://github.com/${GITHUB_REPO}/settings/secrets/actions"
 echo "Next (only when you approve AWS): run ./scripts/bootstrap-oidc.sh to create AWS IAM OIDC role & set AWS_ROLE_ARN."

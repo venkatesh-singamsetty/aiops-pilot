@@ -1,13 +1,13 @@
 ---
-- name: Freeze backup archive filename for the play
+- name: Freeze Jenkins backup archive filename for the play
   ansible.builtin.set_fact:
     archive_name: "jenkins-history-{{ lookup('pipe', 'date -u +%Y%m%dT%H%M%SZ') }}.tar.gz.enc"
 
-- name: Require BACKUP_PASSPHRASE outside Git
+- name: Require BACKUP_PASSPHRASE outside Git for Jenkins backup
   ansible.builtin.assert:
     that:
       - backup_passphrase | length >= 12
-    fail_msg: "Set BACKUP_PASSPHRASE env var (min 12 chars) before running backup."
+    fail_msg: "Set BACKUP_PASSPHRASE env var (min 12 chars) before running Jenkins backup."
   no_log: true
 
 - name: Ensure local staging directory exists

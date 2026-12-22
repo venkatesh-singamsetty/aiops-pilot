@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.10.0"
 
   required_providers {
     aws = {
@@ -14,7 +14,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "JenkinsPilot"
+      Project     = "AIOpsPilot"
       Environment = "bootstrap"
       ManagedBy   = "Terraform"
     }

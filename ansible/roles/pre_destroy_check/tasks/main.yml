@@ -6,7 +6,7 @@
   failed_when: running_agents.stdout | int > 0
   changed_when: false
 
-- name: Check latest encrypted backup
+- name: Check latest encrypted Jenkins backup
   ansible.builtin.shell: |
     ls -1t "{{ backup_dir }}"/jenkins-history-*.tar.gz.enc 2>/dev/null | head -n 1 || echo "NONE"
   register: latest_bak
@@ -21,6 +21,6 @@
 - name: Report pre-destroy summary
   ansible.builtin.debug:
     msg:
-      - "Active dynamic agents: {{ running_agents.stdout }}"
-      - "Latest backup: {{ latest_bak.stdout }}"
+      - "Active Jenkins dynamic agents: {{ running_agents.stdout }}"
+      - "Latest Jenkins backup: {{ latest_bak.stdout }}"
       - "Cloud LBs/Ingresses: {{ cloud_lbs.stdout_lines }}"

@@ -1,5 +1,5 @@
 # Lightweight Argo CD Helm values for Local Kind (16 GB Mac)
-# Access: http://argocd.venkateshsingamsetty.com:8443 (or http://localhost:8443)
+# Access: http://argocd-local.<DOMAIN_NAME> (or http://localhost:8443)
 
 configs:
   params:

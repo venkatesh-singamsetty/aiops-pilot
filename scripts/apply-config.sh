@@ -2,19 +2,26 @@
 set -euo pipefail
 
 # Syncs DOMAIN_NAME, GITHUB_OWNER, GITHUB_REPO, GITHUB_TOPIC, and ADMIN_EMAIL
-# from jenkinspilot.env (and optional gitignored jenkinspilot.env.local) into
+# from aiopspilot.env (and optional gitignored aiopspilot.env.local) into
 # all static Kubernetes, Argo CD, Ansible, and Terraform example config files.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 # shellcheck disable=SC1091
-source "$ROOT_DIR/jenkinspilot.env"
-[ -f "$ROOT_DIR/jenkinspilot.env.local" ] && source "$ROOT_DIR/jenkinspilot.env.local"
+source "$ROOT_DIR/aiopspilot.env"
+# shellcheck disable=SC1091
+[ -f "$ROOT_DIR/aiopspilot.env.local" ] && source "$ROOT_DIR/aiopspilot.env.local"
+if [ -f "$ROOT_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/.env"
+  set +a
+fi
 
 ADMIN_EMAIL="${ADMIN_EMAIL:-devops@${DOMAIN_NAME}}"
 
-echo "=== Applying JenkinsPilot Configuration ==="
+echo "=== Applying AIOpsPilot Configuration ==="
 echo "  DOMAIN_NAME  = ${DOMAIN_NAME}"
 echo "  GITHUB_OWNER = ${GITHUB_OWNER}"
 echo "  GITHUB_REPO  = ${GITHUB_REPO}"
@@ -92,11 +99,11 @@ update("ansible/inventory/aws/prod.ini", [
 ])
 
 # 5. Terraform environment tfvars examples (dev, prod)
-update("terraform/environments/dev/terraform.tfvars.example", [
+update("terraform/environments/dev.tfvars.example", [
     (r'(domain_name\s*=\s*")[^"]+"', rf'\g<1>{domain}"'),
     (r'(aws_region\s*=\s*")[^"]+"', rf'\g<1>{aws_region}"'),
 ])
-update("terraform/environments/prod/terraform.tfvars.example", [
+update("terraform/environments/prod.tfvars.example", [
     (r'(domain_name\s*=\s*")[^"]+"', rf'\g<1>{domain}"'),
     (r'(aws_region\s*=\s*")[^"]+"', rf'\g<1>{aws_region}"'),
 ])

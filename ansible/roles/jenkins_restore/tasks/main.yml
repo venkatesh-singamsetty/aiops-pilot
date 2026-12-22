@@ -1,23 +1,23 @@
 ---
-- name: Require BACKUP_PASSPHRASE
+- name: Require BACKUP_PASSPHRASE for Jenkins restore
   ansible.builtin.assert:
     that:
       - backup_passphrase | length >= 12
-    fail_msg: "Set BACKUP_PASSPHRASE env var to decrypt the backup."
+    fail_msg: "Set BACKUP_PASSPHRASE env var to decrypt the Jenkins backup."
   no_log: true
 
-- name: Select latest local backup if BACKUP_FILE is not specified
+- name: Select latest local Jenkins backup if BACKUP_FILE is not specified
   ansible.builtin.shell: |
     ls -1t "{{ backup_dir }}"/jenkins-history-*.tar.gz.enc | head -n 1 | xargs basename
   register: latest_backup
   when: backup_file == "" and backup_target == "local"
   changed_when: false
 
-- name: Set target archive filename
+- name: Set target Jenkins archive filename
   ansible.builtin.set_fact:
     target_archive: "{{ backup_file if backup_file != '' else latest_backup.stdout }}"
 
-- name: Download archive & checksum from S3 (when backup_target == s3)
+- name: Download Jenkins backup archive & checksum from S3 (when backup_target == s3)
   ansible.builtin.shell: |
     mkdir -p "{{ backup_dir }}"
     aws s3 cp "s3://{{ s3_bucket }}/jenkins-history/{{ target_archive }}" "{{ backup_dir }}/{{ target_archive }}"
@@ -25,7 +25,7 @@
   when: backup_target == "s3" and s3_bucket != ""
   changed_when: true
 
-- name: Verify SHA256 checksum before restoring
+- name: Verify Jenkins backup SHA256 checksum before restoring
   ansible.builtin.shell: |
     (cd "{{ backup_dir }}" && shasum -a 256 -c "{{ target_archive }}.sha256")
   changed_when: false

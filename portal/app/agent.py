@@ -1,4 +1,4 @@
-"""LangGraph + LangChain OpenAI ReAct Troubleshooting Agent for JenkinsPilot."""
+"""LangGraph + LangChain OpenAI ReAct Troubleshooting Agent for AIOpsPilot."""
 
 import json
 import os
@@ -12,7 +12,7 @@ from langgraph.prebuilt import create_react_agent
 
 from app import tools as ops
 
-SYSTEM_PROMPT = """You are the JenkinsPilot AI Ops Assistant — a Senior DevOps, Kubernetes, and Jenkins SRE.
+SYSTEM_PROMPT = """You are the AIOpsPilot AI Ops Assistant — a Senior DevOps, Kubernetes, and Jenkins SRE.
 You have live read-only MCP/platform tools connected to this cluster:
 - Jenkins controller API (list builds, read build console logs)
 - Kubernetes API (list pods, read pod logs across jenkins-system, argocd, observability)
@@ -208,3 +208,62 @@ def run_chat(message: str, thread_id: str = "default") -> dict[str, Any]:
         "tools_used": tools_used,
         "openai_configured": True,
     }
+
+
+def stream_chat(message: str, thread_id: str = "default"):
+    """Stream live MCP tool-call progress and the final reply as event dicts (for SSE)."""
+    agent = _get_agent()
+    if agent is None:
+        yield {
+            "type": "done",
+            "reply": (
+                "**OpenAI API key is not configured yet.**\n\n"
+                "Create the Kubernetes Secret outside Git and restart the portal pod:\n"
+                "```bash\n"
+                "kubectl -n jenkins-system create secret generic portal-openai-secret \\\n"
+                "  --from-literal=OPENAI_API_KEY=\"sk-...\"\n"
+                "kubectl -n jenkins-system rollout restart deploy/aiops-pilot-portal\n"
+                "```\n"
+                "All live health checks, build tables, log viewers, and cluster metrics work without an API key."
+            ),
+            "tools_used": [],
+            "openai_configured": False,
+        }
+        return
+
+    config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 15}
+    tools_used: list[str] = []
+    final_reply = "No response generated."
+
+    try:
+        for chunk in agent.stream(
+            {"messages": [HumanMessage(content=message)]},
+            config=config,
+            stream_mode="updates",
+        ):
+            for _node, update in chunk.items():
+                msgs = update.get("messages") or []
+                for msg in msgs:
+                    tool_calls = getattr(msg, "tool_calls", None) or []
+                    for tc in tool_calls:
+                        name = tc.get("name")
+                        if name:
+                            if name not in tools_used:
+                                tools_used.append(name)
+                            yield {"type": "tool", "name": name}
+                    content = getattr(msg, "content", None)
+                    if content and not tool_calls and getattr(msg, "type", "") == "ai":
+                        final_reply = content
+        yield {
+            "type": "done",
+            "reply": final_reply,
+            "tools_used": tools_used,
+            "openai_configured": True,
+        }
+    except Exception as exc:
+        yield {
+            "type": "done",
+            "reply": f"**AI Ops Agent error:** `{exc}`",
+            "tools_used": tools_used,
+            "openai_configured": True,
+        }

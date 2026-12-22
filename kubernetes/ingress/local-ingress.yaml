@@ -8,7 +8,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: jenkins-local.venkateshsingamsetty.com
+    - host: jenkins-local.example.com
       http:
         paths:
           - path: /
@@ -27,7 +27,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: argocd-local.venkateshsingamsetty.com
+    - host: argocd-local.example.com
       http:
         paths:
           - path: /
@@ -46,7 +46,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: grafana-local.venkateshsingamsetty.com
+    - host: grafana-local.example.com
       http:
         paths:
           - path: /
@@ -65,7 +65,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: prometheus-local.venkateshsingamsetty.com
+    - host: prometheus-local.example.com
       http:
         paths:
           - path: /
@@ -84,7 +84,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: aiops-local.venkateshsingamsetty.com
+    - host: aiops-local.example.com
       http:
         paths:
           - path: /

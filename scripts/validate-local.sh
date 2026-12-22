@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "=== JenkinsPilot Local Static & Security Validation ==="
+echo "=== AIOpsPilot Local Static & Security Validation ==="
 
 run_step() {
   local label="$1"
@@ -25,7 +25,7 @@ fi
 if find terraform -name '*.tf' 2>/dev/null | grep -q .; then
   if command -v terraform >/dev/null 2>&1; then
     run_step "Terraform fmt" terraform fmt -check -recursive terraform/
-    for dir in terraform/bootstrap terraform/environments/*; do
+    for dir in terraform/bootstrap terraform/stack; do
       if [ -f "$dir/main.tf" ]; then
         run_step "Terraform validate ($dir)" bash -c "cd '$dir' && terraform init -backend=false -input=false >/dev/null && terraform validate"
       fi

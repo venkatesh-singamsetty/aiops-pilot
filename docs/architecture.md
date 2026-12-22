@@ -1,7 +1,7 @@
 # Architecture & Design Decisions (ADRs)
 
 ## 1. High-Level Architecture
-JenkinsPilot is built **local-first** on Kind (macOS/Windows, \$0 spend) and deploys identically to **AWS EKS** using shared base manifests + thin environment overlays.
+AIOpsPilot is built **local-first** on Kind (macOS/Windows, \$0 spend) and deploys identically to **AWS EKS** using shared base manifests + thin environment overlays.
 
 - **Namespaces**: `jenkins-system` (Jenkins controller `controller-main`, dynamic K8s agent pods, PVC, RBAC), `argocd` (GitOps controller), `observability` (Prometheus, Grafana, Loki, Tempo, Alloy, KSM, Node Exporter).
 - **Multi-Controller Ready**: All Helm values, CasC, PVCs, RBAC, and Argo CD Applications are scoped by controller name so adding a second controller later requires parameterizing, not refactoring.

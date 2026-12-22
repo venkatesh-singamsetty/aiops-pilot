@@ -13,7 +13,7 @@
 
 | Component | Option A (Demo Default: Spot, Zero NAT, Shared ALB, Free SSE-S3) | Option B (Prod Toggle: On-Demand, Single NAT, 2x `t4g.large`) |
 | :--- | :---: | :---: |
-| **EKS Control Plane (8h, K8s 1.31)** | \$0.80 | \$0.80 |
+| **EKS Control Plane (8h, K8s 1.36)** | \$0.80 | \$0.80 |
 | **Graviton Worker Nodes (2x, 8h)** | ~\$0.18 (`t4g.medium` **SPOT**, ~65% off) | \$1.08 (`t4g.large` On-Demand) |
 | **NAT Gateway (8h + ~5 GB pulls)** | \$0.00 | \$0.59 |
 | **1 Shared ALB (`group.name`) + Public IPv4** | \$0.40 | \$0.36 |
@@ -23,7 +23,7 @@
 
 ## 3. CricScore-Inspired Cost Trade-Offs
 - **EC2 Spot + Multi-Type Pool** (`node_capacity_type = "SPOT"`, `["t4g.medium", "t4g.large"]`): ~65% lower compute cost; safe because Jenkins is stateless via CasC + S3 build-history backups.
-- **Single Shared ALB (`alb.ingress.kubernetes.io/group.name: jenkinspilot`)**: Routes Jenkins, Argo CD, and Grafana through **1 ALB** instead of 3 (saves ~\$0.64/8h or ~\$33/mo).
+- **Single Shared ALB (`alb.ingress.kubernetes.io/group.name: aiopspilot`)**: Routes Jenkins, Argo CD, and Grafana through **1 ALB** instead of 3 (saves ~\$0.64/8h or ~\$33/mo).
 - **Zero NAT Default** (`enable_nat_gateway = false`, saves \$0.59/8h or ~\$33/mo; 1-line `true` toggle for private-subnet prod).
 - **Free AWS-Managed `AES256` (SSE-S3)** instead of \$1/key/mo Customer-Managed KMS keys on S3 buckets (saves \$2/mo).
 - **Lean Security-Only Control-Plane Logs** (`audit`, `authenticator`, 7-day retention): cuts CloudWatch ingestion ~70% while keeping security auditability.

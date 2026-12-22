@@ -4,7 +4,7 @@ A complete study and interview revision guide mapping **every tool in AIOpsPilot
 
 ---
 
-## 1. Kubernetes (Kind & AWS EKS `1.31` Graviton)
+## 1. Kubernetes (Kind & AWS EKS `1.36` Graviton)
 
 | Concept Used | How We Implemented It | Files to Review |
 | :--- | :--- | :--- |
@@ -21,9 +21,9 @@ A complete study and interview revision guide mapping **every tool in AIOpsPilot
 | Concept Used | How We Implemented It | Files to Review |
 | :--- | :--- | :--- |
 | **Modular Architecture** | Split infrastructure into 5 reusable modules (`vpc`, `eks`, `iam`, `s3-backup`, `budgets`), each with its own `versions.tf`, `variables.tf`, `main.tf`, and `outputs.tf`. | [`terraform/modules/`](../terraform/modules/) |
-| **Multi-Environment Isolation** | Separate `dev` (`10.20.0.0/16`) and `prod` (`10.30.0.0/16`) root directories with independent state keys, cluster names, and URLs — both using low-cost learning defaults (~\$1.60/8h). | [`terraform/environments/dev/`](../terraform/environments/dev/), [`prod/`](../terraform/environments/prod/) |
+| **Multi-Environment Isolation (DRY)** | Single root stack (`terraform/stack/`) with thin per-environment `.tfvars` & `-backend-config` (`dev` `10.20.0.0/16` vs `prod` `10.30.0.0/16`) — zero duplicated HCL, 100% isolated state keys. | [`terraform/stack/`](../terraform/stack/), [`terraform/environments/`](../terraform/environments/) |
 | **Remote S3 State + Native Lockfile** | Used Terraform 1.10+ native S3 state locking (`use_lockfile = true`) instead of DynamoDB (`\$0` extra cost), bootstrapped outside EKS. | [`terraform/bootstrap/`](../terraform/bootstrap/) |
-| **Free Wildcard ACM TLS + Route 53** | Provisioned a single free wildcard certificate `*.<DOMAIN_NAME>` validated via Route 53 DNS, with `create_route53_zone` toggle to reuse existing zones or create new ones. | [`terraform/environments/dev/dns-tls.tf`](../terraform/environments/dev/dns-tls.tf) |
+| **Free Wildcard ACM TLS + Route 53** | Provisioned a single free wildcard certificate `*.<DOMAIN_NAME>` validated via Route 53 DNS, with `create_route53_zone` toggle to reuse existing zones or create new ones. | [`terraform/stack/dns-tls.tf`](../terraform/stack/dns-tls.tf) |
 | **Cost Guardrails (FinOps)** | Graviton `t4g` Spot nodes, `0` NAT Gateways (`enable_nat_gateway = false`), 1 shared ALB, `AES256` SSE-S3 instead of KMS CMK, and a \$10 AWS Budget email alert. | [`terraform/modules/budgets/main.tf`](../terraform/modules/budgets/main.tf), [`docs/production_recommendations.md`](production_recommendations.md) |
 | **Shift-Left IaC Quality** | `terraform fmt -check`, `terraform validate`, `TFLint` (unused declarations + version constraints), and `Checkov 3.4+` with documented cost-tradeoff skips. | [`.github/workflows/ci-validation.yml`](../.github/workflows/ci-validation.yml) |
 
@@ -45,7 +45,7 @@ A complete study and interview revision guide mapping **every tool in AIOpsPilot
 | :--- | :--- | :--- |
 | **Configuration-as-Code (JCasC)** | Entire Jenkins controller configuration (security, clouds, credentials bindings, OTel, Org Scan) lives in one reusable YAML file — zero ClickOps. | [`kubernetes/jenkins/base/casc/jenkins.yaml`](../kubernetes/jenkins/base/casc/jenkins.yaml) |
 | **Zero Controller Executors** | Controller runs `numExecutors: 0`; every build spawns a fresh, ephemeral Kubernetes agent pod (`go`, `java`, `node`, `python`) that terminates immediately after the build. | [`kubernetes/jenkins/base/values.yaml`](../kubernetes/jenkins/base/values.yaml) |
-| **GitHub Topic Auto-Discovery** | GitHub Organization Folder automatically scans `GITHUB_OWNER` and builds only repositories tagged with topic `jenkinspilot`. | [`kubernetes/jenkins/base/casc/jenkins.yaml`](../kubernetes/jenkins/base/casc/jenkins.yaml) |
+| **GitHub Topic Auto-Discovery** | GitHub Organization Folder automatically scans `GITHUB_OWNER` and builds only repositories tagged with topic `aiopspilot`. | [`kubernetes/jenkins/base/casc/jenkins.yaml`](../kubernetes/jenkins/base/casc/jenkins.yaml) |
 | **Multi-Controller Overlays** | Base Helm values + CasC shared across environments, with thin controller overlays (`values-local.yaml`, `values-dev.yaml`, `values-prod.yaml`) pinning Jenkins `2.580.3-jdk21`. | [`kubernetes/jenkins/controllers/controller-main/`](../kubernetes/jenkins/controllers/controller-main/) |
 
 ---

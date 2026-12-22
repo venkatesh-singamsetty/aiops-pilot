@@ -1,7 +1,8 @@
 # AIOpsPilot Portal, MCP Server & Troubleshooting Question Playbook
 
 > **URLs**: `http://aiops-local.<domain>` (Kind) · `https://aiops-dev.<domain>` (AWS Dev) · `https://aiops.<domain>` (AWS Prod)  
-> **Stack**: FastAPI + LangChain + LangGraph (`create_react_agent` + `MemorySaver`) + OpenAI (`gpt-4o-mini`) + FastMCP (`portal/app/mcp_server.py`)  
+> **Stack**: FastAPI + LangChain + LangGraph (`create_react_agent` + `MemorySaver` + SSE streaming) + OpenAI (`gpt-4o-mini`) + FastMCP (`portal/app/mcp_server.py`)  
+> **Portal UI (`v1.1.0`)**: Live SSE tool-call trace · Resizable left/right split & full-width chat expand · Slide-out Pod Log & Jenkins Console Viewer (`GET /api/logs/pod`, `GET /api/logs/jenkins`) · **SRE Alerts & DR** tab · Cluster CPU/Memory & FinOps cost strip · 1-click **Copy for Slack** & **Export `.md` Postmortem**.  
 > **Security**: Strictly **read-only** Kubernetes RBAC (`portal-reader-sa`, zero write or secret permissions) + `OPENAI_API_KEY` injected via K8s Secret (`portal-openai-secret`, outside Git).
 
 ---

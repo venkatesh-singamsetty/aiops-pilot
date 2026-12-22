@@ -13,13 +13,13 @@ variable "environment" {
 variable "name_prefix" {
   description = "Prefix for AWS resource names."
   type        = string
-  default     = "jenkinspilot-prod"
+  default     = "aiopspilot-prod"
 }
 
 variable "cluster_name" {
   description = "EKS cluster name."
   type        = string
-  default     = "jenkinspilot-prod-eks"
+  default     = "aiopspilot-prod-eks"
 }
 
 variable "vpc_cidr" {
@@ -104,7 +104,7 @@ variable "create_route53_zone" {
 }
 
 variable "domain_name" {
-  description = "Root domain name (set in terraform.tfvars or synced from jenkinspilot.env)."
+  description = "Root domain name (set in terraform.tfvars or synced from aiopspilot.env)."
   type        = string
   default     = "example.com"
 }

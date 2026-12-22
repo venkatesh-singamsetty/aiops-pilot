@@ -11,13 +11,13 @@ controller:
     - name: ENVIRONMENT_NAME
       value: "aws-dev"
     - name: JENKINS_EXTERNAL_URL
-      value: "https://jenkins-dev.venkateshsingamsetty.com/"
+      value: "https://jenkins-dev.example.com/"
     - name: ADMIN_EMAIL
-      value: "devops@venkateshsingamsetty.com"
+      value: "devops@example.com"
     - name: GITHUB_OWNER
       value: "venkatesh-singamsetty"
     - name: GITHUB_TOPIC
-      value: "jenkinspilot"
+      value: "aiopspilot"
     - name: OTEL_EXPORTER_OTLP_ENDPOINT
       value: "http://alloy.observability.svc.cluster.local:4317"
     - name: GITHUB_TOKEN

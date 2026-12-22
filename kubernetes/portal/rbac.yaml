@@ -1,4 +1,4 @@
-# Least-Privilege Read-Only RBAC for JenkinsPilot AI Ops Portal (zero write/secret permissions)
+# Least-Privilege Read-Only RBAC for AIOpsPilot AI Ops Portal (zero write/secret permissions)
 apiVersion: v1
 kind: ServiceAccount
 metadata:

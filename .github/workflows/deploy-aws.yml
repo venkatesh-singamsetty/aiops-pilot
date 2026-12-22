@@ -52,7 +52,7 @@ jobs:
       ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
       ACTION: ${{ github.event.inputs.action || 'plan' }}
       AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
-      DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'venkateshsingamsetty.com' }}
+      DOMAIN_NAME: ${{ vars.DOMAIN_NAME || 'example.com' }}
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       ENABLE_LOGS_TRACES: ${{ github.event.inputs.enable_logs_traces || 'true' }}
     steps:
@@ -103,7 +103,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: jenkinspilot-${{ env.ENV_NAME }}-${{ github.run_id }}
+          role-session-name: aiopspilot-${{ env.ENV_NAME }}-${{ github.run_id }}
 
       - name: Setup Terraform
         if: steps.check_oidc.outputs.configured == 'true'
@@ -129,36 +129,38 @@ jobs:
           fi
 
           ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-          cat <<EOF > "terraform/environments/${ENV_NAME}/ci.auto.tfvars"
+          cat <<EOF > "terraform/stack/ci.auto.tfvars"
           aws_region          = "${AWS_REGION}"
           domain_name         = "${DOMAIN_NAME}"
           create_route53_zone = false
-          backup_bucket_name  = "jenkinspilot-${ENV_NAME}-backups-${ACCOUNT_ID}"
+          backup_bucket_name  = "aiopspilot-${ENV_NAME}-backups-${ACCOUNT_ID}"
           budget_alert_email  = "${{ secrets.BUDGET_ALERT_EMAIL || 'devops@example.com' }}"
           allowed_api_cidrs   = [${CIDRS}]
           EOF
 
       - name: Terraform Init (Remote S3 State + Native Lockfile)
         if: steps.check_oidc.outputs.configured == 'true'
-        working-directory: terraform/environments/${{ env.ENV_NAME }}
+        working-directory: terraform/stack
         run: |
           if [ -n "$TF_STATE_BUCKET" ]; then
-            terraform init \
+            terraform init -reconfigure \
               -backend-config="bucket=${TF_STATE_BUCKET}" \
-              -backend-config="key=jenkinspilot/${ENV_NAME}/terraform.tfstate" \
-              -backend-config="region=${AWS_REGION}"
+              -backend-config="key=aiopspilot/${ENV_NAME}/terraform.tfstate" \
+              -backend-config="region=${AWS_REGION}" \
+              -backend-config="encrypt=true" \
+              -backend-config="use_lockfile=true"
           else
             terraform init -backend=false
           fi
 
       - name: Terraform Plan
         if: steps.check_oidc.outputs.configured == 'true' && (env.ACTION == 'plan' || env.ACTION == 'deploy' || env.ACTION == 'rollback')
-        working-directory: terraform/environments/${{ env.ENV_NAME }}
-        run: terraform plan -out=tfplan
+        working-directory: terraform/stack
+        run: terraform plan -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars" -out=tfplan
 
       - name: Terraform Apply (Provision / Rollback EKS + VPC + Pod Identity + S3 + Wildcard ACM)
         if: steps.check_oidc.outputs.configured == 'true' && (env.ACTION == 'deploy' || env.ACTION == 'rollback')
-        working-directory: terraform/environments/${{ env.ENV_NAME }}
+        working-directory: terraform/stack
         run: terraform apply -auto-approve tfplan
 
       - name: Bootstrap Kubernetes Apps, Shared HTTPS ALB & 5 Route 53 URLs
@@ -191,7 +193,7 @@ jobs:
       - name: Clean Kubernetes Ingress/ALBs Before Terraform Destroy
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
         run: |
-          CLUSTER_NAME="$(cd terraform/environments/${ENV_NAME} && terraform output -raw eks_cluster_name 2>/dev/null || true)"
+          CLUSTER_NAME="$(cd terraform/stack && terraform output -raw eks_cluster_name 2>/dev/null || true)"
           if [ -n "$CLUSTER_NAME" ]; then
             aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME" || true
             kubectl delete ingress --all -A --ignore-not-found || true
@@ -201,8 +203,8 @@ jobs:
 
       - name: Terraform Destroy
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'
-        working-directory: terraform/environments/${{ env.ENV_NAME }}
-        run: terraform destroy -auto-approve
+        working-directory: terraform/stack
+        run: terraform destroy -auto-approve -var-file="../environments/${ENV_NAME}.tfvars.example" -var-file="ci.auto.tfvars"
 
       - name: Post-Teardown Orphan Resource Check
         if: steps.check_oidc.outputs.configured == 'true' && env.ACTION == 'destroy'

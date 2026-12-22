@@ -11,6 +11,8 @@
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+*.backend.hcl
+!*.backend.hcl.example
 crash.log
 crash.*.log
 override.tf
@@ -30,7 +32,7 @@ terraform.rc
 .env
 .env.*
 !.env.example
-jenkinspilot.env.local
+aiopspilot.env.local
 secrets/
 **/secrets/*.yaml
 !**/secrets/*.yaml.example

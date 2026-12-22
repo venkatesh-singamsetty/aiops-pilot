@@ -1,4 +1,4 @@
-"""Model Context Protocol (MCP) Server exposing read-only JenkinsPilot Ops tools.
+"""Model Context Protocol (MCP) Server exposing read-only AIOpsPilot Ops tools.
 
 Run standalone (stdio):   python -m app.mcp_server
 Also shared directly by the LangGraph AI Ops agent inside the Portal.

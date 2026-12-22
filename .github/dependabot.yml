@@ -28,12 +28,11 @@ updates:
         patterns:
           - "*"
 
-  # Terraform providers (bootstrap, dev, prod)
+  # Terraform providers (bootstrap + single stack root)
   - package-ecosystem: "terraform"
     directories:
       - "/terraform/bootstrap"
-      - "/terraform/environments/dev"
-      - "/terraform/environments/prod"
+      - "/terraform/stack"
     schedule:
       interval: "weekly"
       day: "sunday"

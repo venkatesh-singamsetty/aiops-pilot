@@ -5,12 +5,12 @@
 | Tool | Role | Key Config Files | What Is Enabled |
 | :--- | :--- | :--- | :--- |
 | **Kind** | Local single-node K8s cluster | [kubernetes/kind-config.yaml](../kubernetes/kind-config.yaml) | Host port `80`/`443` mapped to `ingress-nginx` + `8080`/`8443`/`3000` NodePorts |
-| **Ingress (Nginx / AWS ALB)** | Zero-port domain routing | [local-ingress.yaml](../kubernetes/ingress/local-ingress.yaml), [aws-ingress.yaml](../kubernetes/ingress/aws-ingress.yaml) | All 5 URLs (`jenkins`, `argocd`, `grafana`, `prometheus`, `portal`); on AWS, `group.name: jenkinspilot` shares **1 ALB** + free wildcard ACM TLS |
+| **Ingress (Nginx / AWS ALB)** | Zero-port domain routing | [local-ingress.yaml](../kubernetes/ingress/local-ingress.yaml), [aws-ingress.yaml](../kubernetes/ingress/aws-ingress.yaml) | All 5 URLs (`jenkins`, `argocd`, `grafana`, `prometheus`, `portal`); on AWS, `group.name: aiopspilot` shares **1 ALB** + free wildcard ACM TLS |
 | **AI Ops Portal** | Live status dashboard + AI chatbot | [portal/](../portal/), [kubernetes/portal/](../kubernetes/portal/) | FastAPI + LangChain + LangGraph + MCP read-only Ops tools (Jenkins, K8s, Prometheus, Loki, Tempo); `OPENAI_API_KEY` via K8s Secret outside Git |
 | **Argo CD** | GitOps continuous reconciliation | [argocd/install/values-local.yaml](../kubernetes/argocd/install/values-local.yaml), [argocd/applications/jenkins-{local,dev,prod}.yaml](../kubernetes/argocd/applications/jenkins-local.yaml) | Multi-source Helm + Git repo sync, `prune: true`, `selfHeal: true`, `server.insecure: true` (TLS terminated at Ingress/ALB) |
 | **Jenkins Controller** | Stateless CI/CD orchestrator | [jenkins/base/values.yaml](../kubernetes/jenkins/base/values.yaml), [casc/jenkins.yaml](../kubernetes/jenkins/base/casc/jenkins.yaml), `values-{local,dev,prod}.yaml` | Chart `5.15.20`, LTS `2.580.3-jdk21`, `numExecutors: 0`, 12 pinned plugins, 4 dynamic K8s agents, GitHub topic Org Scan (`skipInitialBuildOnFirstBranchIndexing`) |
 | **Ansible** | Day-2 ops, backup, restore, verify | [ansible/ansible.cfg](../ansible/ansible.cfg), `ansible/roles/*`, `ansible/inventory/{local,aws}/*` | 4 roles (`jenkins_backup`, `jenkins_restore`, `platform_verify`, `pre_destroy_check`), AES-256 + SHA256 build-history-only backups |
-| **Terraform** | AWS IaC (EKS, VPC, IAM, S3, DNS) | `terraform/bootstrap/`, `terraform/modules/*`, `terraform/environments/{dev,prod}/` | EKS `1.31` Graviton Spot, Pod Identity, 0 NAT Gateways default, free `AES256` SSE-S3, free wildcard ACM cert, \$10 AWS Budget |
+| **Terraform** | AWS IaC (EKS, VPC, IAM, S3, DNS) | `terraform/bootstrap/`, `terraform/modules/*`, `terraform/stack/`, `terraform/environments/{dev,prod}.tfvars.example` | EKS `1.36` Graviton Spot, Pod Identity, 0 NAT Gateways default, free `AES256` SSE-S3, free wildcard ACM cert, \$10 AWS Budget |
 
 ---
 
@@ -30,7 +30,7 @@
 ---
 
 ## 3. Helm Base + Multi-Environment Overlay Pattern
-Every Helm-deployed workload shares one base `values.yaml` (pinned chart/image/plugins, probes, securityContext) plus thin environment overlays (domain & GitHub org synced from [`jenkinspilot.env`](../jenkinspilot.env) via `./scripts/apply-config.sh`):
+Every Helm-deployed workload shares one base `values.yaml` (pinned chart/image/plugins, probes, securityContext) plus thin environment overlays (domain & GitHub org synced from [`aiopspilot.env`](../aiopspilot.env) via `./scripts/apply-config.sh`):
 - `values-local.yaml`: Kind `standard` StorageClass, `http://*-local.<domain>`, lightweight resource limits.
 - `values-dev.yaml`: `gp3-encrypted` StorageClass, `https://*-dev.<domain>`, AWS EKS dev overlay.
 - `values-prod.yaml`: `gp3-encrypted` StorageClass, `https://*.<domain>`, AWS EKS prod overlay (low-cost learning defaults; see [production_recommendations.md](production_recommendations.md)).
@@ -46,7 +46,7 @@ helm upgrade --install jenkins-controller jenkins/jenkins \
   --namespace jenkins-system --version 5.15.20 \
   -f kubernetes/jenkins/base/values.yaml \
   -f kubernetes/jenkins/controllers/controller-main/values-local.yaml \
-  --set-file controller.JCasC.configScripts.jenkinspilot=kubernetes/jenkins/base/casc/jenkins.yaml
+  --set-file controller.JCasC.configScripts.aiopspilot=kubernetes/jenkins/base/casc/jenkins.yaml
 
 # Argo CD
 helm upgrade --install argocd argo/argo-cd \
@@ -75,7 +75,7 @@ kubectl apply -f kubernetes/observability/grafana/jenkins-dashboard-cm.yaml
 
 ## 5. Argo CD Multi-Source GitOps
 `kubernetes/argocd/applications/jenkins-{local,dev,prod}.yaml` combine the pinned `jenkins/jenkins` (`5.15.20`) Helm chart with our Git repository's `values.yaml`, environment overlay, and `casc/jenkins.yaml` (`fileParameters`), with `prune: true` and `selfHeal: true`.
-- **Validated Live**: `jenkinspilot-jenkins-local` -> **`Synced` + `Healthy`**.
+- **Validated Live**: `aiopspilot-jenkins-local` -> **`Synced` + `Healthy`**.
 
 ---
 
@@ -103,14 +103,14 @@ Both deployment paths share the **exact same** Terraform modules, S3 remote stat
    - **Enable Logs & Traces**: `true` (default) or `false`
 
 ### Option B — Deploy from Local CLI
-1. Copy `terraform/environments/dev/terraform.tfvars.example` -> `terraform.tfvars` (gitignored) and set your IP `/32` in `allowed_api_cidrs`.
+1. Copy `terraform/environments/dev.tfvars.example` -> `dev.tfvars` (gitignored) and set your IP `/32` in `allowed_api_cidrs`.
 2. Run `./scripts/deploy-aws.sh dev` (or `prod`).
 3. Run `ENV_NAME=dev ./scripts/aws-bootstrap-k8s.sh` (or `ENV_NAME=prod`).
 4. Tear down cleanly anytime with `./scripts/destroy-aws.sh dev` + `./scripts/cost-check.sh`.
 
 ## 7. Upgrades, Rollbacks & SemVer Releases (Banking / Regulated Enterprise Pattern)
 
-JenkinsPilot uses **Explicit Per-Environment Pins in Argo CD** — the standard in regulated enterprises (banking, healthcare, FinTech). Any auditor or Change Advisory Board (CAB) can open the `prod` files (`jenkins-prod.yaml`, `observability-prod.yaml`, `values-prod.yaml`) and see **every exact running version** at a glance.
+AIOpsPilot uses **Explicit Per-Environment Pins in Argo CD** — the standard in regulated enterprises (banking, healthcare, FinTech). Any auditor or Change Advisory Board (CAB) can open the `prod` files (`jenkins-prod.yaml`, `observability-prod.yaml`, `values-prod.yaml`) and see **every exact running version** at a glance.
 
 ### How to Upgrade Any Tool (Dev → Prod Promotion)
 1. Bump the pinned version in **`dev` only**:

@@ -1,0 +1,6 @@
+# Copy to dev.backend.hcl (gitignored) and fill in your bootstrap S3 state bucket
+bucket       = "aiopspilot-tf-state-replace-with-account-id"
+key          = "aiopspilot/dev/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true
