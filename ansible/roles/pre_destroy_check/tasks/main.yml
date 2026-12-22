@@ -1,0 +1,26 @@
+---
+- name: Verify no dynamic Jenkins agent pods are running
+  ansible.builtin.shell: |
+    kubectl -n {{ jenkins_namespace }} get pods -l jenkins=slave --no-headers 2>/dev/null | wc -l | tr -d ' '
+  register: running_agents
+  failed_when: running_agents.stdout | int > 0
+  changed_when: false
+
+- name: Check latest encrypted Jenkins backup
+  ansible.builtin.shell: |
+    ls -1t "{{ backup_dir }}"/jenkins-history-*.tar.gz.enc 2>/dev/null | head -n 1 || echo "NONE"
+  register: latest_bak
+  changed_when: false
+
+- name: List Kubernetes Ingress/LoadBalancer resources to delete before AWS destroy
+  ansible.builtin.shell: |
+    kubectl get ingress,svc -A --no-headers 2>/dev/null | grep -E "LoadBalancer|alb" || echo "None"
+  register: cloud_lbs
+  changed_when: false
+
+- name: Report pre-destroy summary
+  ansible.builtin.debug:
+    msg:
+      - "Active Jenkins dynamic agents: {{ running_agents.stdout }}"
+      - "Latest Jenkins backup: {{ latest_bak.stdout }}"
+      - "Cloud LBs/Ingresses: {{ cloud_lbs.stdout_lines }}"

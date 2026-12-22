@@ -1,0 +1,59 @@
+version: 2
+updates:
+  # AIOpsPilot Portal Python dependencies (FastAPI, LangChain, LangGraph, FastMCP)
+  - package-ecosystem: "pip"
+    directory: "/portal"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "04:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 1
+    groups:
+      portal-python:
+        patterns:
+          - "*"
+
+  # AIOpsPilot Portal Docker base image
+  - package-ecosystem: "docker"
+    directory: "/portal"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "04:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 1
+    groups:
+      portal-docker:
+        patterns:
+          - "*"
+
+  # Terraform providers (bootstrap + single stack root)
+  - package-ecosystem: "terraform"
+    directories:
+      - "/terraform/bootstrap"
+      - "/terraform/stack"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "04:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 1
+    groups:
+      terraform-providers:
+        patterns:
+          - "*"
+
+  # GitHub Actions workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "04:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns:
+          - "*"

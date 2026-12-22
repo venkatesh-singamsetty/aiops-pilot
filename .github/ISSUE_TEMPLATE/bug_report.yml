@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report an issue with AIOpsPilot (Kind, AWS EKS, GitOps, Observability, or AI Portal)
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - AIOpsPilot Portal / MCP Tools
+        - Jenkins CasC / Pipelines
+        - Argo CD / GitOps
+        - MELT Observability / Slack Alerts
+        - Terraform / AWS EKS
+        - Ansible Backup / Restore
+        - GitHub Actions / CI
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Local Kind (macOS / WSL2)
+        - AWS EKS Dev
+        - AWS EKS Prod
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      placeholder: Describe the issue and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / Error Output
+      description: Redact any secrets or tokens before pasting.
+      render: shell

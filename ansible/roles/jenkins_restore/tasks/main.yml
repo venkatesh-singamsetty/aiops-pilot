@@ -1,0 +1,65 @@
+---
+- name: Require BACKUP_PASSPHRASE for Jenkins restore
+  ansible.builtin.assert:
+    that:
+      - backup_passphrase | length >= 12
+    fail_msg: "Set BACKUP_PASSPHRASE env var to decrypt the Jenkins backup."
+  no_log: true
+
+- name: Select latest local Jenkins backup if BACKUP_FILE is not specified
+  ansible.builtin.shell: |
+    ls -1t "{{ backup_dir }}"/jenkins-history-*.tar.gz.enc | head -n 1 | xargs basename
+  register: latest_backup
+  when: backup_file == "" and backup_target == "local"
+  changed_when: false
+
+- name: Set target Jenkins archive filename
+  ansible.builtin.set_fact:
+    target_archive: "{{ backup_file if backup_file != '' else latest_backup.stdout }}"
+
+- name: Download Jenkins backup archive & checksum from S3 (when backup_target == s3)
+  ansible.builtin.shell: |
+    mkdir -p "{{ backup_dir }}"
+    aws s3 cp "s3://{{ s3_bucket }}/jenkins-history/{{ target_archive }}" "{{ backup_dir }}/{{ target_archive }}"
+    aws s3 cp "s3://{{ s3_bucket }}/jenkins-history/{{ target_archive }}.sha256" "{{ backup_dir }}/{{ target_archive }}.sha256"
+  when: backup_target == "s3" and s3_bucket != ""
+  changed_when: true
+
+- name: Verify Jenkins backup SHA256 checksum before restoring
+  ansible.builtin.shell: |
+    (cd "{{ backup_dir }}" && shasum -a 256 -c "{{ target_archive }}.sha256")
+  changed_when: false
+
+- name: Decrypt and extract build history + keys into Jenkins PVC
+  ansible.builtin.shell: |
+    set -euo pipefail
+    openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE -in "{{ backup_dir }}/{{ target_archive }}" \
+      | kubectl -n {{ jenkins_namespace }} exec -i {{ jenkins_pod }} -c jenkins -- tar -xzf - -C /var/jenkins_home
+  environment:
+    BACKUP_PASSPHRASE: "{{ backup_passphrase }}"
+  changed_when: true
+
+- name: Restart Jenkins controller pod to load restored build history & keys
+  ansible.builtin.command: >
+    kubectl -n {{ jenkins_namespace }} delete pod {{ jenkins_pod }}
+  changed_when: true
+
+- name: Wait for Jenkins controller pod Ready
+  ansible.builtin.command: >
+    kubectl -n {{ jenkins_namespace }} wait --for=condition=Ready pod/{{ jenkins_pod }} --timeout=180s
+  changed_when: false
+
+- name: Post-restore HTTP health verification (retries for ALB target registration)
+  ansible.builtin.shell: |
+    code=$(curl -s -o /dev/null -w "%{http_code}" "{{ jenkins_url }}/login")
+    echo "Post-restore /login HTTP: $code"
+    [ "$code" -eq 200 ]
+  register: health_check
+  until: health_check.rc == 0
+  retries: 15
+  delay: 5
+  changed_when: false
+
+- name: Report restore success
+  ansible.builtin.debug:
+    msg: "Restored {{ target_archive }} cleanly. {{ health_check.stdout }}"

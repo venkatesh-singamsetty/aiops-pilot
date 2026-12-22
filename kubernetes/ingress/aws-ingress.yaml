@@ -1,0 +1,137 @@
+# AWS EKS Shared ALB Ingress (1 ALB for all 4 HTTPS URLs via group.name: aiopspilot)
+# Apply via scripts/aws-bootstrap-k8s.sh (substitutes ${ACM_CERT_ARN}, ${HOST_SUFFIX}, ${DOMAIN_NAME})
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jenkins-aws-ingress
+  namespace: jenkins-system
+  annotations:
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
+    alb.ingress.kubernetes.io/scheme: "internet-facing"
+    alb.ingress.kubernetes.io/target-type: "ip"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: "/login"
+    alb.ingress.kubernetes.io/certificate-arn: "${ACM_CERT_ARN}"
+    alb.ingress.kubernetes.io/tags: "Project=AIOpsPilot,Environment=${ENV_NAME},ManagedBy=Kubernetes"
+spec:
+  ingressClassName: alb
+  rules:
+    - host: jenkins${HOST_SUFFIX}.${DOMAIN_NAME}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jenkins-controller
+                port:
+                  number: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-aws-ingress
+  namespace: argocd
+  annotations:
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
+    alb.ingress.kubernetes.io/scheme: "internet-facing"
+    alb.ingress.kubernetes.io/target-type: "ip"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: "/healthz"
+    alb.ingress.kubernetes.io/certificate-arn: "${ACM_CERT_ARN}"
+spec:
+  ingressClassName: alb
+  rules:
+    - host: argocd${HOST_SUFFIX}.${DOMAIN_NAME}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-aws-ingress
+  namespace: observability
+  annotations:
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
+    alb.ingress.kubernetes.io/scheme: "internet-facing"
+    alb.ingress.kubernetes.io/target-type: "ip"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: "/api/health"
+    alb.ingress.kubernetes.io/certificate-arn: "${ACM_CERT_ARN}"
+spec:
+  ingressClassName: alb
+  rules:
+    - host: grafana${HOST_SUFFIX}.${DOMAIN_NAME}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kube-prometheus-stack-grafana
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prometheus-aws-ingress
+  namespace: observability
+  annotations:
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
+    alb.ingress.kubernetes.io/scheme: "internet-facing"
+    alb.ingress.kubernetes.io/target-type: "ip"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: "/-/healthy"
+    alb.ingress.kubernetes.io/certificate-arn: "${ACM_CERT_ARN}"
+spec:
+  ingressClassName: alb
+  rules:
+    - host: prometheus${HOST_SUFFIX}.${DOMAIN_NAME}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kube-prometheus-stack-prometheus
+                port:
+                  number: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aiops-aws-ingress
+  namespace: jenkins-system
+  annotations:
+    alb.ingress.kubernetes.io/group.name: "aiopspilot"
+    alb.ingress.kubernetes.io/scheme: "internet-facing"
+    alb.ingress.kubernetes.io/target-type: "ip"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: "/healthz"
+    alb.ingress.kubernetes.io/certificate-arn: "${ACM_CERT_ARN}"
+spec:
+  ingressClassName: alb
+  rules:
+    - host: aiops${HOST_SUFFIX}.${DOMAIN_NAME}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: aiops-pilot-portal
+                port:
+                  number: 80

@@ -1,0 +1,24 @@
+---
+- name: Check Jenkins pod phase is Running
+  ansible.builtin.command: kubectl -n {{ jenkins_namespace }} get pod {{ jenkins_pod }} -o jsonpath='{.status.phase}'
+  register: j_phase
+  failed_when: j_phase.stdout != "Running"
+  changed_when: false
+
+- name: Verify Jenkins /login and /prometheus HTTP 200
+  ansible.builtin.shell: |
+    [ "$(curl -s -o /dev/null -w '%{http_code}' '{{ jenkins_url }}/login')" -eq 200 ]
+    [ "$(curl -s -o /dev/null -w '%{http_code}' '{{ jenkins_url }}/prometheus/')" -eq 200 ]
+  changed_when: false
+
+- name: Check Argo CD Application status
+  ansible.builtin.shell: |
+    kubectl -n argocd get applications --no-headers 2>/dev/null || echo "Argo CD not installed"
+  register: argo_apps
+  changed_when: false
+
+- name: Display platform health summary
+  ansible.builtin.debug:
+    msg:
+      - "Jenkins: {{ j_phase.stdout }} (/login=200, /prometheus=200)"
+      - "Argo CD: {{ argo_apps.stdout_lines }}"

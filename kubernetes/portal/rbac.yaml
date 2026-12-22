@@ -1,0 +1,34 @@
+# Least-Privilege Read-Only RBAC for AIOpsPilot AI Ops Portal (zero write/secret permissions)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: portal-reader-sa
+  namespace: jenkins-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: aiops-pilot-portal-readonly
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "events", "persistentvolumeclaims", "namespaces"]
+    verbs: ["get", "list"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list"]
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: aiops-pilot-portal-readonly-binding
+subjects:
+  - kind: ServiceAccount
+    name: portal-reader-sa
+    namespace: jenkins-system
+roleRef:
+  kind: ClusterRole
+  name: aiops-pilot-portal-readonly
+  apiGroup: rbac.authorization.k8s.io

@@ -1,0 +1,68 @@
+# Lightweight Single-Binary Tempo for Local Kind & AWS EKS (24h retention, local-blocks enabled for Grafana Traces Drilldown)
+tempo:
+  retention: 24h
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: "http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090/api/v1/write"
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "300m"
+      memory: "384Mi"
+
+# Custom Tempo config adding the 'local-blocks' processor required by Grafana Traces Drilldown
+config: |
+    memberlist:
+      cluster_label: "{{ .Release.Name }}.{{ .Release.Namespace }}"
+    multitenancy_enabled: {{ .Values.tempo.multitenancyEnabled }}
+    usage_report:
+      reporting_enabled: {{ .Values.tempo.reportingEnabled }}
+    compactor:
+      compaction:
+        block_retention: {{ .Values.tempo.retention }}
+    distributor:
+      receivers:
+        {{- toYaml .Values.tempo.receivers | nindent 8 }}
+    ingester:
+      {{- toYaml .Values.tempo.ingester | nindent 6 }}
+    server:
+      {{- toYaml .Values.tempo.server | nindent 6 }}
+    storage:
+      {{- toYaml .Values.tempo.storage | nindent 6 }}
+    querier:
+      {{- toYaml .Values.tempo.querier | nindent 6 }}
+    query_frontend:
+      {{- toYaml .Values.tempo.queryFrontend | nindent 6 }}
+    overrides:
+      per_tenant_override_config: /conf/overrides.yaml
+      defaults:
+        metrics_generator:
+          processors:
+            - service-graphs
+            - span-metrics
+            - local-blocks
+    metrics_generator:
+      processor:
+        local_blocks:
+          filter_server_spans: false
+          flush_to_storage: true
+      traces_storage:
+        path: /var/tempo/generator/traces
+      storage:
+        path: /var/tempo/generator/wal
+        remote_write:
+          - url: {{ .Values.tempo.metricsGenerator.remoteWriteUrl }}
+
+persistence:
+  enabled: true
+  storageClassName: standard
+  size: 1Gi # Survives pod restarts locally; AWS bootstrap overrides storageClassName=gp3-encrypted

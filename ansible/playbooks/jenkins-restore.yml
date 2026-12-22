@@ -1,0 +1,6 @@
+---
+- name: AIOpsPilot — Jenkins Clean-PVC Build-History Restore
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - role: jenkins_restore

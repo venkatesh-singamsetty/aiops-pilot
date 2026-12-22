@@ -1,0 +1,54 @@
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.backend.hcl
+!*.backend.hcl.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Secrets & Credentials (NEVER commit secrets)
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.enc
+.env
+.env.*
+!.env.example
+aiopspilot.env.local
+secrets/
+**/secrets/*.yaml
+!**/secrets/*.yaml.example
+
+# Local Backups & Artifacts
+backups/
+*.tar.gz
+*.tar.zst
+*.gpg
+
+# Python / Ansible
+.venv/
+__pycache__/
+*.pyc
+*.retry
+
+# Local Kubernetes / Kind kubeconfigs
+kubeconfig*
+*.kubeconfig

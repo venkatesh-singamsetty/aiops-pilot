@@ -1,0 +1,9 @@
+---
+jenkins_namespace: "{{ lookup('env', 'JENKINS_NAMESPACE') | default('jenkins-system', true) }}"
+jenkins_pod: "{{ lookup('env', 'JENKINS_POD') | default('jenkins-controller-0', true) }}"
+jenkins_url: "{{ lookup('env', 'JENKINS_URL') | default('http://jenkins-local.example.com', true) }}"
+backup_target: "{{ lookup('env', 'BACKUP_TARGET') | default('local', true) }}"
+backup_dir: "{{ lookup('env', 'BACKUP_DIR') | default(playbook_dir + '/../../backups', true) }}"
+s3_bucket: "{{ lookup('env', 'BACKUP_S3_BUCKET') | default('', true) }}"
+backup_file: "{{ lookup('env', 'BACKUP_FILE') | default('', true) }}"
+backup_passphrase: "{{ lookup('env', 'BACKUP_PASSPHRASE') }}"

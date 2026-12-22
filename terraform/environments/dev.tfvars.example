@@ -1,0 +1,20 @@
+# Dev / Demo AWS EKS (~$1.92 / 8h estimate: Spot, zero-NAT, $10 budget)
+aws_region           = "us-east-1"
+environment          = "dev"
+name_prefix          = "aiopspilot-dev"
+cluster_name         = "aiopspilot-dev-eks"
+vpc_cidr             = "10.20.0.0/16"
+public_subnet_cidrs  = ["10.20.1.0/24", "10.20.2.0/24"]
+private_subnet_cidrs = ["10.20.11.0/24", "10.20.12.0/24"]
+availability_zones   = ["us-east-1a", "us-east-1b"]
+enable_nat_gateway   = false
+enable_flow_logs     = false
+allowed_api_cidrs    = ["203.0.113.10/32"] # Replace with your public IP/32
+backup_bucket_name   = "aiopspilot-dev-backups-replace-with-unique-id"
+budget_alert_email   = "you@example.com"
+monthly_budget_usd   = "10"
+node_instance_types  = ["t4g.large"]
+node_capacity_type   = "SPOT"
+node_desired_size    = 2
+create_route53_zone  = false
+domain_name          = "example.com"
