@@ -234,17 +234,49 @@ def list_k8s_pods(namespace: str = "all") -> dict[str, Any]:
     return {"healthy_pods": healthy, "total_pods": len(pods_out), "pods": pods_out}
 
 
-def get_k8s_pod_logs(namespace: str, pod_name: str, tail_lines: int = 60) -> str:
-    """Fetch recent container logs for a specific Kubernetes pod."""
+_SIDECAR_MARKERS = ("config-reload", "-sc-", "sidecar", "reloader")
+
+
+def _select_primary_container(pod_name: str, container_names: list[str]) -> str:
+    """Pick the main application container when a pod has sidecars (e.g., grafana, loki, jenkins)."""
+    non_sidecars = [c for c in container_names if not any(m in c for m in _SIDECAR_MARKERS)]
+    candidates = non_sidecars or container_names
+    for c in candidates:
+        if c in pod_name:
+            return c
+    return candidates[0]
+
+
+def get_k8s_pod_logs(
+    namespace: str,
+    pod_name: str,
+    tail_lines: int = 60,
+    container: str | None = None,
+) -> str:
+    """Fetch recent container logs for a specific Kubernetes pod (auto-selects primary container for multi-container pods)."""
     v1 = _k8s_core()
     if not v1:
         return "Kubernetes API unavailable."
     try:
-        return v1.read_namespaced_pod_log(
-            name=pod_name,
-            namespace=namespace,
-            tail_lines=min(tail_lines, 150),
-        )
+        header = ""
+        target_container = container
+        if not target_container:
+            pod = v1.read_namespaced_pod(name=pod_name, namespace=namespace)
+            names = [c.name for c in (pod.spec.containers or [])]
+            if len(names) > 1:
+                target_container = _select_primary_container(pod_name, names)
+                header = f"[container: {target_container} | available: {', '.join(names)}]\n\n"
+            elif names:
+                target_container = names[0]
+        kwargs: dict[str, Any] = {
+            "name": pod_name,
+            "namespace": namespace,
+            "tail_lines": min(tail_lines, 150),
+        }
+        if target_container:
+            kwargs["container"] = target_container
+        logs = v1.read_namespaced_pod_log(**kwargs)
+        return f"{header}{logs}" if header else logs
     except Exception as exc:
         return f"Error reading logs for {namespace}/{pod_name}: {exc}"
 

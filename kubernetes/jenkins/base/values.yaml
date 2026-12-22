@@ -83,7 +83,7 @@ controller:
     capabilities:
       drop: ["ALL"]
 
-  javaOpts: "-XX:MaxRAMPercentage=65.0 -Djenkins.install.runSetupWizard=false -Duser.timezone=America/Chicago -Dorg.apache.commons.jelly.tags.fmt.timeZone=America/Chicago"
+  javaOpts: "-XX:MaxRAMPercentage=65.0 -Djenkins.install.runSetupWizard=false -Duser.timezone=America/Chicago -Dorg.apache.commons.jelly.tags.fmt.timeZone=America/Chicago -Dotel.metrics.exporter=none -Dotel.logs.exporter=none"
 
 persistence:
   enabled: true
